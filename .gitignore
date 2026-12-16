@@ -1,0 +1,30 @@
+# ---------- 构建产物 ----------
+target/
+dist/
+node_modules/
+*.jar
+*.war
+*.class
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---------- 运行时数据 ----------
+logs/
+uploads/
+*.log
+
+# ---------- 本地环境与密钥 ----------
+.env
+.env.local
+application-local.yml
+*.pem
+*.key
+
+# ---------- 助手会话记忆与工作区上下文（不属于项目交付物） ----------
+.workbuddy/
