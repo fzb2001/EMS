@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { loginApi, logoutApi } from '@/api/auth'
-import type { LoginPayload, LoginResult, UserInfo } from '@/types'
+import { changePasswordApi, fetchMeApi, loginApi, logoutApi } from '@/api/auth'
+import type { ChangePasswordPayload, LoginPayload, LoginResult, UserInfo } from '@/types'
 import {
   clearAuthStorage,
   getStoredUser,
@@ -16,6 +16,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLoggedIn = computed(() => Boolean(token.value && user.value))
   const role = computed(() => user.value?.role ?? null)
+  const isEquipManager = computed(() => user.value?.role === 'EQUIP_MANAGER')
 
   async function login(payload: LoginPayload): Promise<LoginResult> {
     const result = await loginApi(payload)
@@ -24,6 +25,17 @@ export const useAuthStore = defineStore('auth', () => {
     setToken(result.token)
     setStoredUser(result.user)
     return result
+  }
+
+  async function fetchMe(): Promise<UserInfo> {
+    const me = await fetchMeApi()
+    user.value = me
+    setStoredUser(me)
+    return me
+  }
+
+  async function changePassword(payload: ChangePasswordPayload): Promise<void> {
+    await changePasswordApi(payload)
   }
 
   function clearSession(): void {
@@ -36,11 +48,22 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await logoutApi()
     } catch {
-      // 服务端登出不维护黑名单，前端清理即可；网络异常不阻塞退出
+      // 服务端不维护黑名单，前端清理即可；网络异常不阻塞退出
     } finally {
       clearSession()
     }
   }
 
-  return { token, user, isLoggedIn, role, login, clearSession, logout }
+  return {
+    token,
+    user,
+    isLoggedIn,
+    role,
+    isEquipManager,
+    login,
+    fetchMe,
+    changePassword,
+    clearSession,
+    logout
+  }
 })

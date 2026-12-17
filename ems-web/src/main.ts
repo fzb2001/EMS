@@ -21,12 +21,14 @@ for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
 const authStore = useAuthStore(pinia)
 
 // 401 统一处理：清登录态并跳登录页，登录后回到原地址
-setUnauthorizedHandler(() => {
+setUnauthorizedHandler((message) => {
   authStore.clearSession()
   const current = router.currentRoute.value
   if (current.path !== '/login') {
     ElMessage.error('登录已过期，请重新登录')
     router.replace({ path: '/login', query: { redirect: current.fullPath } })
+  } else if (message) {
+    ElMessage.error(message)
   }
 })
 

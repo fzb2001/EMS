@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, mockLogin } from '@/mock/accounts'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/config/demoAccounts'
 
-describe('演示账号（M0 登录占位）', () => {
+/**
+ * 登录页演示账号快捷填入数据与种子数据一致性（真实登录由后端校验，密码统一 123456）。
+ */
+describe('演示账号配置', () => {
   it('包含开发文档 9.1 规定的 7 个演示账号，密码统一 123456', () => {
     expect(DEMO_PASSWORD).toBe('123456')
     expect(DEMO_ACCOUNTS.map((account) => account.username)).toEqual([
@@ -16,7 +19,7 @@ describe('演示账号（M0 登录占位）', () => {
     expect(DEMO_ACCOUNTS.every((account) => account.password === '123456')).toBe(true)
   })
 
-  it('7 个演示账号均可登录并返回角色/车间/主管标记，且响应不含密码', () => {
+  it('7 个演示账号的角色、车间与主管标记符合种子设计', () => {
     const expected: Record<string, { role: string; deptId: number | null; isSupervisor: boolean }> = {
       admin: { role: 'ADMIN', deptId: null, isSupervisor: false },
       equip: { role: 'EQUIP_MANAGER', deptId: null, isSupervisor: false },
@@ -28,20 +31,13 @@ describe('演示账号（M0 登录占位）', () => {
     }
 
     for (const account of DEMO_ACCOUNTS) {
-      const result = mockLogin(account.username, '123456')
-      expect(result.token.startsWith('mock.')).toBe(true)
-      expect(result.user.username).toBe(account.username)
-      expect(result.user.role).toBe(expected[account.username].role)
-      expect(result.user.deptId).toBe(expected[account.username].deptId)
-      expect(result.user.isSupervisor).toBe(expected[account.username].isSupervisor)
-      expect(result.user.roleLabel).toBeTruthy()
-      expect('password' in result.user).toBe(false)
+      const target = expected[account.username]
+      expect(target).toBeDefined()
+      expect(account.role).toBe(target.role)
+      expect(account.deptId).toBe(target.deptId)
+      expect(account.isSupervisor).toBe(target.isSupervisor)
+      expect(account.roleLabel).toBeTruthy()
+      expect(account.realName).toBeTruthy()
     }
-  })
-
-  it('密码错误与账号不存在返回同一提示，不泄露账号是否存在', () => {
-    expect(() => mockLogin('op01', '000000')).toThrow('用户名或密码错误')
-    expect(() => mockLogin('not-exist', '123456')).toThrow('用户名或密码错误')
-    expect(() => mockLogin('', '')).toThrow('用户名或密码错误')
   })
 })

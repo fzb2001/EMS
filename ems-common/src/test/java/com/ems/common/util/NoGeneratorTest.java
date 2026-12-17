@@ -120,6 +120,31 @@ class NoGeneratorTest {
         }
     }
 
+    @Test
+    void nextSequence_generatesFixedFormatWithoutDate() {
+        InMemoryNoTable table = new InMemoryNoTable();
+
+        String first = generator.nextSequence("EQ-CNC", table::maxByPrefix, table::insert);
+        String second = generator.nextSequence("EQ-CNC", table::maxByPrefix, table::insert);
+
+        assertThat(first).isEqualTo("EQ-CNC-0001");
+        assertThat(second).isEqualTo("EQ-CNC-0002");
+    }
+
+    @Test
+    void nextSequence_conflictRetriesThenFailsWith500() {
+        InMemoryNoTable table = new InMemoryNoTable();
+        AtomicInteger attempts = new AtomicInteger();
+
+        assertThatThrownBy(() -> generator.nextSequence("PJ", table::maxByPrefix, candidate -> {
+            attempts.incrementAndGet();
+            throw new DuplicateKeyException("uk_part_no");
+        }))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getCode()).isEqualTo(500));
+        assertThat(attempts.get()).isEqualTo(3);
+    }
+
     /**
      * 模拟带唯一索引的业务表：insert 冲突抛 DuplicateKeyException，max 只返回已落库最大值。
      */

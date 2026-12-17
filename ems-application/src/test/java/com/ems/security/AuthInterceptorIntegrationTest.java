@@ -7,13 +7,16 @@ import com.ems.common.security.UserContext;
 import com.ems.common.security.UserStatusChecker;
 import com.ems.common.web.Result;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +30,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,6 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "ems.jwt.expire-hours=12"
 })
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @Import(AuthInterceptorIntegrationTest.ProbeTestConfig.class)
 class AuthInterceptorIntegrationTest {
 
@@ -51,6 +57,15 @@ class AuthInterceptorIntegrationTest {
 
     @Autowired
     private JwtUtils jwtUtils;
+
+    @MockBean
+    private UserStatusChecker userStatusChecker;
+
+    @BeforeEach
+    void stubUserStatus() {
+        // 模拟 T07 接入 sys_user 状态校验：userId=99 视为已停用
+        when(userStatusChecker.isEnabled(anyLong())).thenAnswer(inv -> !Long.valueOf(99L).equals(inv.getArgument(0)));
+    }
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -191,20 +206,15 @@ class AuthInterceptorIntegrationTest {
     }
 
     @Test
-    void loginEndpoint_isPubliclyAccessibleWithoutToken() throws Exception {
-        mockMvc.perform(post("/api/auth/login"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+    void loginEndpoint_isNotBlockedByJwtInterceptor() throws Exception {
+        // 不带 token 访问登录接口不应被拦截成 401，而是进入参数校验（真实登录成功链路由 AuthIntegrationTest 覆盖）
+        mockMvc.perform(post("/api/auth/login").contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
     }
 
     @TestConfiguration
     static class ProbeTestConfig {
-
-        @Bean
-        UserStatusChecker userStatusChecker() {
-            // 模拟 T07 接入 sys_user 状态校验：userId=99 视为已停用
-            return userId -> userId == null || userId != 99L;
-        }
 
         @Bean
         ProbeController probeController() {
@@ -216,10 +226,6 @@ class AuthInterceptorIntegrationTest {
             return new ClassLevelProbeController();
         }
 
-        @Bean
-        PublicLoginProbeController publicLoginProbeController() {
-            return new PublicLoginProbeController();
-        }
     }
 
     @RestController
@@ -264,15 +270,6 @@ class AuthInterceptorIntegrationTest {
         @GetMapping("/override")
         Result<String> override() {
             return Result.success("ok");
-        }
-    }
-
-    @RestController
-    static class PublicLoginProbeController {
-
-        @PostMapping("/api/auth/login")
-        Result<Map<String, Object>> login() {
-            return Result.success(Map.of("token", "probe"));
         }
     }
 }

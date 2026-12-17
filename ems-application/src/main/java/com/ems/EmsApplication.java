@@ -1,5 +1,6 @@
 package com.ems;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -8,6 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * <p>位于 com.ems 根包，扫描 common 与各业务模块组件。</p>
  */
 @SpringBootApplication
+@MapperScan({"com.ems.system.mapper", "com.ems.equipment.mapper"})
 public class EmsApplication {
 
     public static void main(String[] args) {

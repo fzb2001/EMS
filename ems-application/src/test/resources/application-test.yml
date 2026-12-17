@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${EMS_DB_HOST:127.0.0.1}:${EMS_DB_PORT:3306}/${EMS_TEST_DB_NAME:ems_test}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${EMS_DB_USER:root}
+    password: ${EMS_DB_PASSWORD:123456}
+
+ems:
+  upload-dir: target/test-uploads
+  h5-base-url: http://test.local/h5/repair

@@ -93,7 +93,7 @@
             </span>
           </button>
         </div>
-        <p class="login-hint">M0 阶段为登录占位，M1 接入真实登录接口后由后端校验账号状态。</p>
+        <p class="login-hint">演示账号密码统一 123456，登录由后端 POST /api/auth/login 校验（BCrypt），停用账号无法登录。</p>
       </div>
     </section>
   </div>
@@ -104,7 +104,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
-import { DEMO_ACCOUNTS, type DemoAccount } from '@/mock/accounts'
+import { DEMO_ACCOUNTS, type DemoAccount } from '@/config/demoAccounts'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
@@ -156,8 +156,8 @@ async function onSubmit() {
     ElMessage.success(`欢迎回来，${auth.user?.realName ?? form.username}`)
     await router.replace(resolveRedirect())
   } catch (error) {
+    // 非 401 错误由 axios 响应拦截器统一 ElMessage 提示；401 由未授权处理器提示
     errorMessage.value = error instanceof Error ? error.message : '登录失败，请稍后重试'
-    ElMessage.error(errorMessage.value)
   } finally {
     loading.value = false
   }

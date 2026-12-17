@@ -1,4 +1,4 @@
-import type { LoginResult, Role, UserInfo } from '@/types'
+import type { Role, UserInfo } from '@/types'
 
 export interface DemoAccount extends UserInfo {
   password: string
@@ -7,8 +7,8 @@ export interface DemoAccount extends UserInfo {
 export const DEMO_PASSWORD = '123456'
 
 /**
- * M0 登录占位账号：与《开发文档》9.1 演示账号表保持一致（7 个账号，密码统一 123456）。
- * M1 接入真实登录接口后由后端 sys_user 校验替换。
+ * 演示账号（与《开发文档》9.1 及本地种子脚本 scripts/seed-dev.sql 保持一致，密码统一 123456）。
+ * 登录页用于一键填入账号密码，真实认证仍由 POST /api/auth/login 完成。
  */
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
@@ -95,21 +95,4 @@ export const DEMO_ROLE_LABELS: Record<Role, string> = {
   EQUIP_MANAGER: '设备管理员',
   TECHNICIAN: '维修技术人员',
   OPERATOR: '生产人员'
-}
-
-/**
- * 占位登录：用户名与密码不匹配时统一返回同一提示，避免泄露账号是否存在。
- */
-export function mockLogin(username: string, password: string): LoginResult {
-  const normalized = (username ?? '').trim()
-  const account = DEMO_ACCOUNTS.find((item) => item.username === normalized)
-  if (!account || account.password !== password) {
-    throw new Error('用户名或密码错误')
-  }
-  const { password: _password, ...user } = account
-  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ sub: user.id, role: user.role }))))
-  return {
-    token: `mock.${payload}.${Date.now()}`,
-    user
-  }
 }

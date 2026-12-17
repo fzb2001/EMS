@@ -45,13 +45,29 @@ public class NoGenerator {
             throw new IllegalArgumentException("编号生成参数不能为空");
         }
         String datePart = date.format(DATE_PART);
-        String likePattern = prefix + "-" + datePart + "-%";
-        Object lock = sequenceLocks.computeIfAbsent(prefix + "-" + datePart, key -> new Object());
+        String prefixWithDate = prefix + "-" + datePart;
+        return generateWithRetry(prefixWithDate, prefixWithDate + "-%", maxNoQuery, saveAction);
+    }
+
+    /**
+     * 生成无日期的固定格式编号：{prefix}-{4 位序号}，如设备编码 EQ-CNC-0001、备件编号 PJ-0001。
+     * 序号取已有同前缀最大编号 +1，进程内按前缀串行化，数据库唯一索引兜底冲突重试。
+     */
+    public <T> T nextSequence(String prefix, Function<String, String> maxNoQuery, Function<String, T> saveAction) {
+        if (prefix == null || prefix.isBlank() || maxNoQuery == null || saveAction == null) {
+            throw new IllegalArgumentException("编号生成参数不能为空");
+        }
+        return generateWithRetry(prefix, prefix + "-%", maxNoQuery, saveAction);
+    }
+
+    private <T> T generateWithRetry(String lockKey, String likePattern,
+                                    Function<String, String> maxNoQuery, Function<String, T> saveAction) {
+        Object lock = sequenceLocks.computeIfAbsent(lockKey, key -> new Object());
         synchronized (lock) {
             for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
                 String maxNo = maxNoQuery.apply(likePattern);
                 int nextSeq = (maxNo == null || maxNo.isBlank()) ? 1 : parseSeq(maxNo) + 1;
-                String candidate = prefix + "-" + datePart + "-" + String.format("%04d", nextSeq);
+                String candidate = lockKey + "-" + String.format("%04d", nextSeq);
                 try {
                     return saveAction.apply(candidate);
                 } catch (DuplicateKeyException ex) {

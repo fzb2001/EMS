@@ -9,7 +9,7 @@
         </div>
       </div>
       <el-menu
-        :default-active="route.path"
+        :default-active="activeMenu"
         :default-openeds="defaultOpeneds"
         router
         unique-opened
@@ -35,7 +35,7 @@
           </el-menu-item>
         </template>
       </el-menu>
-      <div class="aside-footer">V1.0 · M0 工程骨架</div>
+      <div class="aside-footer">V1.0 · 设备维修管理系统</div>
     </el-aside>
 
     <el-container class="app-body">
@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue'
+import { computed, onMounted, ref, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -118,10 +118,17 @@ import {
 } from '@element-plus/icons-vue'
 import { filterMenusByRole, resolveBreadcrumb } from '@/config/menus'
 import { useAuthStore } from '@/stores/auth'
+import { useMetaStore } from '@/stores/meta'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const metaStore = useMetaStore()
+
+// 详情页（/equipment/:id）高亮「设备台账」菜单
+const activeMenu = computed(() =>
+  /^\/equipment\/\d+$/.test(route.path) ? '/equipment/list' : route.path
+)
 
 const iconMap: Record<string, Component> = {
   Odometer,
@@ -150,10 +157,25 @@ const defaultOpeneds = computed(() =>
   menus.value.filter((item) => item.children && item.children.length).map((item) => item.path)
 )
 const breadcrumbs = computed(() => {
+  if (/^\/equipment\/\d+$/.test(route.path)) {
+    return ['首页', '设备台账', '设备详情']
+  }
   const matched = resolveBreadcrumb(route.path)
-  return matched.length > 0 ? ['首页', ...matched] : ['首页']
+  if (matched.length > 0) {
+    return ['首页', ...matched]
+  }
+  return route.meta.title ? ['首页', route.meta.title] : ['首页']
 })
 const avatarText = computed(() => (auth.user?.realName || '?').slice(0, 1))
+
+onMounted(() => {
+  if (!auth.isLoggedIn) {
+    return
+  }
+  // 枚举中文标签统一从后端下发；同时校验 token 对应账号仍启用、角色/姓名无变更
+  metaStore.loadEnums().catch(() => undefined)
+  auth.fetchMe().catch(() => undefined)
+})
 
 function onBellClick() {
   ElMessage.info('通知功能将在后续里程碑接入')
