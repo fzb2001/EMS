@@ -17,7 +17,7 @@ function metaOf(path: string): { title: string; roles: Role[] } {
   }
 }
 
-/** 已在 M1 实现真实页面的路由，其余菜单路由仍使用占位页 */
+/** 已实现真实页面的路由，其余菜单路由仍使用占位页 */
 const IMPLEMENTED_PATHS = new Set([
   '/dashboard',
   '/equipment/list',
@@ -25,7 +25,11 @@ const IMPLEMENTED_PATHS = new Set([
   '/equipment/category',
   '/system/users',
   '/system/depts',
-  '/system/dicts'
+  '/system/dicts',
+  '/schedule',
+  '/workorder/list',
+  '/workorder/my',
+  '/repair/list'
 ])
 
 const placeholderRoutes: RouteRecordRaw[] = menuRoutes
@@ -43,6 +47,41 @@ const routes: RouteRecordRaw[] = [
     name: 'Login',
     component: () => import('@/views/LoginView.vue'),
     meta: { title: '登录', public: true }
+  },
+  // H5 移动端入口（独立布局，不套用 PC MainLayout）
+  {
+    path: '/h5/login',
+    name: 'H5Login',
+    component: () => import('@/views/h5/H5LoginView.vue'),
+    meta: { title: '扫码报修登录', public: true }
+  },
+  {
+    path: '/h5',
+    redirect: '/h5/my'
+  },
+  {
+    path: '/h5/repair',
+    name: 'H5Repair',
+    component: () => import('@/views/h5/H5RepairView.vue'),
+    meta: { title: '设备报修', h5: true }
+  },
+  {
+    path: '/h5/supplement',
+    name: 'H5Supplement',
+    component: () => import('@/views/h5/H5SupplementView.vue'),
+    meta: { title: '补充报修', h5: true }
+  },
+  {
+    path: '/h5/my',
+    name: 'H5My',
+    component: () => import('@/views/h5/H5MyView.vue'),
+    meta: { title: '我的报修', h5: true }
+  },
+  {
+    path: '/h5/my/:id(\\d+)',
+    name: 'H5RepairDetail',
+    component: () => import('@/views/h5/H5RepairDetailView.vue'),
+    meta: { title: '报修详情', h5: true }
   },
   {
     path: '/',
@@ -84,6 +123,36 @@ const routes: RouteRecordRaw[] = [
         name: 'EquipmentDetail',
         component: () => import('@/views/equipment/EquipmentDetailView.vue'),
         meta: { title: '设备详情', roles: ALL_ROLES }
+      },
+      {
+        path: '/schedule',
+        name: 'Schedule',
+        component: () => import('@/views/schedule/ScheduleView.vue'),
+        meta: { ...metaOf('/schedule') }
+      },
+      {
+        path: '/workorder/list',
+        name: 'WorkOrderList',
+        component: () => import('@/views/workorder/WorkOrderListView.vue'),
+        meta: { ...metaOf('/workorder/list') }
+      },
+      {
+        path: '/workorder/my',
+        name: 'WorkOrderMy',
+        component: () => import('@/views/workorder/WorkOrderMyView.vue'),
+        meta: { ...metaOf('/workorder/my') }
+      },
+      {
+        path: '/workorder/:id(\\d+)',
+        name: 'WorkOrderDetail',
+        component: () => import('@/views/workorder/WorkOrderDetailView.vue'),
+        meta: { title: '工单详情', roles: ALL_ROLES }
+      },
+      {
+        path: '/repair/list',
+        name: 'RepairList',
+        component: () => import('@/views/repair/RepairListView.vue'),
+        meta: { ...metaOf('/repair/list') }
       },
       {
         path: '/system/users',

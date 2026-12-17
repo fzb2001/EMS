@@ -326,6 +326,7 @@ class EquipmentApiIntegrationTest extends IntegrationTestSupport {
     static class TestConfig {
 
         @Bean
+        @org.springframework.context.annotation.Primary
         StubActiveOrderProvider stubActiveOrderProvider() {
             return new StubActiveOrderProvider();
         }

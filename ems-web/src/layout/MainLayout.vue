@@ -125,10 +125,16 @@ const router = useRouter()
 const auth = useAuthStore()
 const metaStore = useMetaStore()
 
-// 详情页（/equipment/:id）高亮「设备台账」菜单
-const activeMenu = computed(() =>
-  /^\/equipment\/\d+$/.test(route.path) ? '/equipment/list' : route.path
-)
+// 详情页高亮对应列表菜单
+const activeMenu = computed(() => {
+  if (/^\/equipment\/\d+$/.test(route.path)) {
+    return '/equipment/list'
+  }
+  if (/^\/workorder\/\d+$/.test(route.path)) {
+    return auth.role === 'TECHNICIAN' ? '/workorder/my' : '/workorder/list'
+  }
+  return route.path
+})
 
 const iconMap: Record<string, Component> = {
   Odometer,
@@ -159,6 +165,10 @@ const defaultOpeneds = computed(() =>
 const breadcrumbs = computed(() => {
   if (/^\/equipment\/\d+$/.test(route.path)) {
     return ['首页', '设备台账', '设备详情']
+  }
+  if (/^\/workorder\/\d+$/.test(route.path)) {
+    const parent = auth.role === 'TECHNICIAN' ? '我的工单' : '工单管理'
+    return ['首页', parent, '工单详情']
   }
   const matched = resolveBreadcrumb(route.path)
   if (matched.length > 0) {

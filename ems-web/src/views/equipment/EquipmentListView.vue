@@ -101,7 +101,7 @@
         <template v-if="qrUrl">
           <img :src="qrUrl" alt="设备二维码" class="qr-image" />
           <div class="qr-name">{{ qrEquipment?.name }}</div>
-          <div class="qr-tip">扫码后跳转 H5 报修页并自动带出设备信息（H5 页面将在 M2 接入）</div>
+          <div class="qr-tip">扫码后跳转 H5 报修页并自动带出设备信息</div>
           <div class="qr-tip">访问地址：{{ qrContent }}</div>
         </template>
         <el-empty v-else-if="!qrLoading" description="二维码加载失败" :image-size="70" />

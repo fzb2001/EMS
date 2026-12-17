@@ -1,0 +1,200 @@
+.h5-page {
+  max-width: 768px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background-color: #f5f6fa;
+  color: #303133;
+  padding-bottom: 32px;
+  font-size: 14px;
+}
+
+.h5-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  padding: 0 12px;
+  background-color: #fff;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.h5-header-title {
+  font-size: 16px;
+  font-weight: 600;
+  flex: 1;
+  text-align: center;
+}
+
+.h5-header-side {
+  min-width: 64px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #409eff;
+}
+
+.h5-header-side.right {
+  justify-content: flex-end;
+}
+
+.h5-card {
+  background-color: #fff;
+  border-radius: 10px;
+  margin: 12px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.h5-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.h5-muted {
+  color: #909399;
+  font-size: 12px;
+}
+
+.h5-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.h5-form-item {
+  margin-bottom: 16px;
+}
+
+.h5-label {
+  display: block;
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.h5-required {
+  color: #f56c6c;
+  margin-left: 2px;
+}
+
+.h5-field-error {
+  margin-top: 4px;
+  color: #f56c6c;
+  font-size: 12px;
+}
+
+.h5-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dcdfe6;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+}
+
+.h5-textarea:focus {
+  border-color: #409eff;
+}
+
+.h5-button {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: 22px;
+  background-color: #409eff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.h5-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.h5-button.plain {
+  background-color: #fff;
+  color: #409eff;
+  border: 1px solid #409eff;
+}
+
+.h5-button.danger {
+  background-color: #f56c6c;
+}
+
+.h5-photo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.h5-photo-item {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #ebeef5;
+}
+
+.h5-photo-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.h5-photo-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.h5-photo-add {
+  width: 76px;
+  height: 76px;
+  border-radius: 8px;
+  border: 1px dashed #c0c4cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #909399;
+  font-size: 24px;
+  cursor: pointer;
+  background-color: #fafafa;
+}
+
+.h5-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 20px;
+  border: 1px solid transparent;
+}
+
+.h5-empty {
+  text-align: center;
+  color: #909399;
+  padding: 48px 16px;
+}

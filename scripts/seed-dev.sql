@@ -62,3 +62,9 @@ INSERT INTO eq_equipment (code, name, category_id, location_id, dept_id, model, 
 ('EQ-HJ-0003',  '二保焊机 2',       3, 13, 2, 'NBC-350',   '上海通用',   '2021-07-07', 'RUNNING', 0, '/uploads/qr/EQ-HJ-0003.png', NULL),
 ('EQ-TY-0001',  '空压机',           4, 13, 2, 'GA75',      '阿特拉斯',   '2018-01-20', 'STOPPED', 0, '/uploads/qr/EQ-TY-0001.png', '设备大修外送'),
 ('EQ-TY-0002',  '冷却塔',           4, 12, 1, 'LBC-100',   '良机',       '2019-09-09', 'RUNNING', 0, '/uploads/qr/EQ-TY-0002.png', NULL);
+
+-- 7) 当天值班排班（按执行当天动态写入；演示账号 tech01=3、tech02=4，供自动派工演示）
+--    不写入 sch_dispatch_cursor 当日记录，让当日首单自动创建游标行
+INSERT IGNORE INTO sch_duty (duty_date, technician_id, remark, created_by, created_at) VALUES
+(CURDATE(), 3, '演示值班', 2, NOW()),
+(CURDATE(), 4, '演示值班', 2, NOW());

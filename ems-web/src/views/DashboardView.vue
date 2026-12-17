@@ -31,10 +31,18 @@
           <template #header>
             <div class="card-header">
               <span>今日值班</span>
-              <el-tag size="small" type="info">M2 接入</el-tag>
+              <el-button link type="primary" size="small" @click="go('/schedule')">查看排班</el-button>
             </div>
           </template>
-          <el-empty description="值班排班与自动派工数据将在 M2 接入" :image-size="70" />
+          <template v-if="todayDuty.length">
+            <div class="duty-list">
+              <el-tag v-for="item in todayDuty" :key="item.id" type="success" effect="plain">
+                {{ item.technicianName || `技术员#${item.technicianId}` }}
+              </el-tag>
+            </div>
+            <div class="duty-tip">今日报修将自动派工给以上值班技术员（负载优先 + 并列轮询）</div>
+          </template>
+          <el-empty v-else description="今日暂无值班技术员（报修工单将进入待派工）" :image-size="70" />
         </el-card>
       </el-col>
       <el-col :span="12">
@@ -53,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, onMounted, ref, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   Box,
@@ -69,7 +77,9 @@ import {
   Tickets,
   User
 } from '@element-plus/icons-vue'
+import { fetchTodaySchedule } from '@/api/schedule'
 import { useAuthStore } from '@/stores/auth'
+import type { ScheduleItem } from '@/types'
 
 interface QuickEntry {
   title: string
@@ -81,6 +91,15 @@ interface QuickEntry {
 
 const router = useRouter()
 const auth = useAuthStore()
+const todayDuty = ref<ScheduleItem[]>([])
+
+onMounted(() => {
+  if (auth.isLoggedIn) {
+    fetchTodaySchedule()
+      .then((list) => (todayDuty.value = list))
+      .catch(() => undefined)
+  }
+})
 
 const today = new Date().toLocaleDateString('zh-CN', {
   year: 'numeric',
@@ -239,5 +258,17 @@ function go(path: string) {
   align-items: center;
   justify-content: space-between;
   font-weight: 600;
+}
+
+.duty-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.duty-tip {
+  margin-top: 10px;
+  color: #909399;
+  font-size: 12px;
 }
 </style>

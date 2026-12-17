@@ -308,8 +308,8 @@ public class EquipmentService {
     }
 
     private Optional<ActiveOrderInfo> activeOrder(Long equipmentId) {
-        return activeOrderProviders.orderedStream().findFirst()
-                .flatMap(provider -> provider.findActiveByEquipment(equipmentId));
+        EquipmentActiveOrderProvider provider = activeOrderProviders.getIfAvailable();
+        return provider == null ? Optional.empty() : provider.findActiveByEquipment(equipmentId);
     }
 
     private ActiveOrderVO activeOrderVO(Long equipmentId) {

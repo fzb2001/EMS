@@ -309,6 +309,7 @@ class UserApiIntegrationTest extends IntegrationTestSupport {
     static class TestConfig {
 
         @Bean
+        @org.springframework.context.annotation.Primary
         StubActiveOrderChecker stubActiveOrderChecker() {
             return new StubActiveOrderChecker();
         }

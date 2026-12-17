@@ -64,14 +64,22 @@ public class NoGenerator {
                                     Function<String, String> maxNoQuery, Function<String, T> saveAction) {
         Object lock = sequenceLocks.computeIfAbsent(lockKey, key -> new Object());
         synchronized (lock) {
+            String maxNo = maxNoQuery.apply(likePattern);
+            int nextSeq = (maxNo == null || maxNo.isBlank()) ? 1 : parseSeq(maxNo) + 1;
             for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-                String maxNo = maxNoQuery.apply(likePattern);
-                int nextSeq = (maxNo == null || maxNo.isBlank()) ? 1 : parseSeq(maxNo) + 1;
                 String candidate = lockKey + "-" + String.format("%04d", nextSeq);
                 try {
                     return saveAction.apply(candidate);
                 } catch (DuplicateKeyException ex) {
-                    log.debug("编号 {} 冲突，第 {} 次重试", candidate, attempt);
+                    log.debug("编号 {} 冲突，第 {} 次尝试", candidate, attempt);
+                    // 冲突重试不能只依赖重新查询 MAX：MySQL 可重复读快照下同事务内重新查询看不到
+                    // 其他事务刚提交的编号，因此至少以上一次冲突编号 +1 作为下一候选。
+                    int retryBase = nextSeq;
+                    String freshMax = maxNoQuery.apply(likePattern);
+                    if (freshMax != null && !freshMax.isBlank()) {
+                        retryBase = Math.max(retryBase, parseSeq(freshMax));
+                    }
+                    nextSeq = retryBase + 1;
                 }
             }
         }

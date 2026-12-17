@@ -205,3 +205,295 @@ export interface EquipmentQuery {
   locationId?: number | null
   status?: EquipmentStatusValue | ''
 }
+
+// ---------- M2 排班 ----------
+
+export interface ScheduleItem {
+  id: number
+  dutyDate: string
+  technicianId: number
+  technicianName: string | null
+  remark: string | null
+  createdAt?: string
+}
+
+export interface ScheduleCreatePayload {
+  dutyDate: string
+  technicianIds: number[]
+  remark?: string
+}
+
+export interface ScheduleCopyPayload {
+  fromWeekStart: string
+  toWeekStart: string
+}
+
+export interface ScheduleCopyResult {
+  inserted: number
+  skipped: number
+}
+
+// ---------- M2 报修与工单 ----------
+
+export type WorkOrderStatusValue =
+  | 'PENDING'
+  | 'ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'WAITING_CONFIRM'
+  | 'CLOSED'
+  | 'CANCELLED'
+
+export type PriorityValue = 'URGENT' | 'NORMAL' | 'LOW'
+
+export type RequestStatusValue = 'SUBMITTED' | 'CANCELLED'
+
+export interface WorkOrderItem {
+  id: number
+  orderNo: string
+  orderType: string
+  orderTypeLabel: string
+  equipmentId: number | null
+  equipmentName: string | null
+  equipmentCode: string | null
+  faultDesc: string | null
+  status: WorkOrderStatusValue
+  statusLabel: string
+  priority: PriorityValue
+  priorityLabel: string
+  assigneeId: number | null
+  assigneeName: string | null
+  deptId: number | null
+  deptName: string | null
+  assignedAt: string | null
+  createdAt: string
+  downtime: boolean
+  overdue: boolean
+}
+
+export interface WorkOrderQuery {
+  pageNum: number
+  pageSize: number
+  orderNo?: string
+  equipmentKeyword?: string
+  status?: WorkOrderStatusValue[]
+  priority?: PriorityValue | ''
+  assigneeId?: number | null
+  deptId?: number | null
+  startDate?: string
+  endDate?: string
+  overdueOnly?: boolean
+  sort?: string
+}
+
+export interface WorkOrderBrief {
+  id: number
+  orderNo: string
+  status: WorkOrderStatusValue
+  statusLabel: string
+  version: number
+}
+
+export interface WorkOrderLog {
+  id: number
+  action: string
+  actionLabel: string
+  operatorId: number
+  operatorName: string
+  remark: string | null
+  createdAt: string
+}
+
+export interface EquipmentBrief {
+  id: number
+  code: string
+  name: string
+  categoryName: string | null
+  locationPath: string | null
+  deptName: string | null
+  status: string
+  statusLabel: string | null
+}
+
+export interface WorkOrderRequestInfo {
+  id: number
+  requestNo: string
+  reporterId: number
+  reporterName: string | null
+  faultDesc: string
+  priority: PriorityValue
+  priorityLabel: string
+  isDowntime: boolean
+  downtimeStart: string | null
+  photos: string[]
+  createdAt: string
+}
+
+export interface WorkOrderSupplementItem {
+  id: number
+  supplementNo: string
+  applicantName: string | null
+  supplementDesc: string
+  status: string
+  isProxy: boolean
+  approvedByName: string | null
+  createdAt: string
+}
+
+export interface WorkOrderUsageItem {
+  id: number
+  partId: number
+  partName: string | null
+  quantity: number
+  unitPrice: number
+  amount: number
+  usedAt: string
+}
+
+export interface WorkOrderDetail {
+  id: number
+  orderNo: string
+  orderType: string
+  orderTypeLabel: string
+  status: WorkOrderStatusValue
+  statusLabel: string
+  priority: PriorityValue
+  priorityLabel: string
+  assigneeId: number | null
+  assigneeName: string | null
+  deptId: number | null
+  deptName: string | null
+  overdue: boolean
+  assignedAt: string | null
+  acceptedAt: string | null
+  completedAt: string | null
+  confirmedAt: string | null
+  closedAt: string | null
+  cancelledAt: string | null
+  createdAt: string
+  faultCause: string | null
+  repairAction: string | null
+  workHours: number | null
+  recoveryTime: string | null
+  downtimeMinutes: number | null
+  rejectCount: number
+  rejectReason: string | null
+  cancelReason: string | null
+  equipmentRestored: number | null
+  shortageFlag: boolean
+  version: number
+  equipment: EquipmentBrief | null
+  request: WorkOrderRequestInfo | null
+  supplements: WorkOrderSupplementItem[]
+  usages: WorkOrderUsageItem[]
+  logs: WorkOrderLog[]
+}
+
+export interface RepairItem {
+  id: number
+  requestNo: string
+  equipmentId: number
+  equipmentCode: string | null
+  equipmentName: string | null
+  deptId: number | null
+  deptName: string | null
+  reporterId: number
+  reporterName: string | null
+  faultDesc: string
+  priority: PriorityValue
+  priorityLabel: string
+  isDowntime: boolean
+  status: RequestStatusValue
+  statusLabel: string
+  createdAt: string
+  photos: string[]
+  workOrderId: number | null
+  orderNo: string | null
+  orderStatus: WorkOrderStatusValue | null
+  orderStatusLabel: string | null
+  assigneeName: string | null
+  canCancel: boolean
+}
+
+export interface RepairDetail {
+  id: number
+  requestNo: string
+  equipmentId: number
+  equipmentCode: string | null
+  equipmentName: string | null
+  deptId: number | null
+  deptName: string | null
+  reporterId: number
+  reporterName: string | null
+  faultDesc: string
+  priority: PriorityValue
+  priorityLabel: string
+  isDowntime: boolean
+  downtimeStart: string | null
+  photos: string[]
+  status: RequestStatusValue
+  statusLabel: string
+  cancelReason: string | null
+  cancelledAt: string | null
+  createdAt: string
+  canCancel: boolean
+  workOrder: WorkOrderDetail | null
+}
+
+export interface RepairQuery {
+  pageNum: number
+  pageSize: number
+  status?: RequestStatusValue | ''
+  deptId?: number | null
+  equipmentId?: number | null
+  keyword?: string
+  priority?: PriorityValue | ''
+  startDate?: string
+  endDate?: string
+}
+
+export interface SubmitRepairPayload {
+  equipmentId: number
+  faultDesc: string
+  priority: PriorityValue
+  isDowntime: boolean
+  photos: string[]
+}
+
+export interface SubmitRepairResult {
+  requestId: number
+  requestNo: string
+  workOrderId: number
+  orderNo: string
+  status: WorkOrderStatusValue
+  statusLabel: string
+  assigneeName: string | null
+}
+
+export interface RepairConflictData {
+  conflictType: string
+  activeOrderId: number | null
+  orderNo: string | null
+  status: string | null
+  reporterName: string | null
+}
+
+export interface ScanEquipment {
+  id: number
+  code: string
+  name: string
+  categoryName: string | null
+  locationPath: string
+  deptId: number
+  status: EquipmentStatusValue
+  statusLabel: string
+}
+
+export interface ScanResult {
+  equipment: ScanEquipment
+  activeOrder: ActiveOrder | null
+}
+
+export interface UploadResult {
+  url: string
+  name: string
+}
