@@ -11,7 +11,20 @@
       <p class="welcome-desc">{{ roleIntro }}</p>
     </el-card>
 
-    <div class="section-title">我的待办与快捷入口</div>
+    <div class="section-title">我的待办</div>
+    <el-row :gutter="16" v-loading="loadingTodo">
+      <el-col v-for="card in todoCards" :key="card.label" :xs="12" :sm="6">
+        <el-card shadow="hover" class="todo-card" @click="goTodo(card)">
+          <div class="todo-count" :class="{ warn: (card.count ?? 0) > 0 && card.warnWhenPositive }">
+            {{ card.count ?? '—' }}
+          </div>
+          <div class="todo-label">{{ card.label }}</div>
+          <div class="todo-hint">{{ card.hint }}</div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <div class="section-title">快捷入口</div>
     <el-row :gutter="16">
       <el-col v-for="entry in quickEntries" :key="entry.path" :xs="24" :sm="12" :lg="6">
         <el-card shadow="hover" class="entry-card" @click="go(entry.path)">
@@ -50,10 +63,29 @@
           <template #header>
             <div class="card-header">
               <span>站内通知</span>
-              <el-tag size="small" type="info">M3 接入</el-tag>
+              <el-button link type="primary" size="small" @click="notificationStore.openDrawer()">
+                查看全部
+              </el-button>
             </div>
           </template>
-          <el-empty description="通知列表将在 M3 接入（顶栏未读角标当前为占位）" :image-size="70" />
+          <template v-if="latestNotifications.length">
+            <div
+              v-for="msg in latestNotifications"
+              :key="msg.id"
+              class="notice-item"
+              :class="{ unread: !msg.isRead }"
+              @click="onNotificationClick(msg)"
+            >
+              <div class="notice-head">
+                <span class="notice-title">
+                  <span v-if="!msg.isRead" class="unread-dot" />{{ msg.title }}
+                </span>
+                <span class="notice-time">{{ msg.createdAt }}</span>
+              </div>
+              <div class="notice-content">{{ msg.content }}</div>
+            </div>
+          </template>
+          <el-empty v-else description="暂无站内通知" :image-size="70" />
         </el-card>
       </el-col>
     </el-row>
@@ -78,8 +110,13 @@ import {
   User
 } from '@element-plus/icons-vue'
 import { fetchTodaySchedule } from '@/api/schedule'
+import { pageMyWorkOrders, pageWorkOrders } from '@/api/workorder'
+import { fetchMyRepairs } from '@/api/repair'
+import { fetchPendingSupplements } from '@/api/supplement'
+import { markNotificationRead, pageNotifications } from '@/api/notification'
 import { useAuthStore } from '@/stores/auth'
-import type { ScheduleItem } from '@/types'
+import { useNotificationStore } from '@/stores/notification'
+import type { NotificationMessage, RepairItem, ScheduleItem } from '@/types'
 
 interface QuickEntry {
   title: string
@@ -89,17 +126,162 @@ interface QuickEntry {
   icon: Component
 }
 
+interface TodoCard {
+  label: string
+  count: number | null
+  hint: string
+  path: string
+  query?: Record<string, string>
+  warnWhenPositive?: boolean
+}
+
 const router = useRouter()
 const auth = useAuthStore()
+const notificationStore = useNotificationStore()
 const todayDuty = ref<ScheduleItem[]>([])
+const todoCards = ref<TodoCard[]>([])
+const loadingTodo = ref(false)
+const latestNotifications = ref<NotificationMessage[]>([])
 
 onMounted(() => {
-  if (auth.isLoggedIn) {
-    fetchTodaySchedule()
-      .then((list) => (todayDuty.value = list))
-      .catch(() => undefined)
-  }
+  if (!auth.isLoggedIn) return
+  fetchTodaySchedule()
+    .then((list) => (todayDuty.value = list))
+    .catch(() => undefined)
+  loadTodoCards()
+  loadNotifications()
 })
+
+async function loadTodoCards() {
+  const user = auth.user
+  if (!user) return
+  loadingTodo.value = true
+  try {
+    if (user.role === 'EQUIP_MANAGER') {
+      const [pending, overdue, waiting, supplements] = await Promise.all([
+        pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['PENDING'] }),
+        pageWorkOrders({ pageNum: 1, pageSize: 1, overdueOnly: true }),
+        pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['WAITING_CONFIRM'] }),
+        fetchPendingSupplements()
+      ])
+      todoCards.value = [
+        { label: '待派工工单', count: pending.total, hint: '需人工调度', path: '/workorder/list', query: { status: 'PENDING' } },
+        { label: '超时未接单', count: overdue.total, hint: '紧急工单超 2 小时未接单', path: '/workorder/list', query: { overdueOnly: '1' }, warnWhenPositive: true },
+        { label: '待确认工单', count: waiting.total, hint: '维修完成待确认', path: '/workorder/list', query: { status: 'WAITING_CONFIRM' } },
+        { label: '待我审批补充', count: supplements.length, hint: '主报修人待同意 / 可代行', path: '/supplement/list' }
+      ]
+    } else if (user.role === 'TECHNICIAN') {
+      const [assigned, inProgress, waiting, all] = await Promise.all([
+        pageMyWorkOrders({ pageNum: 1, pageSize: 1, status: ['ASSIGNED'] }),
+        pageMyWorkOrders({ pageNum: 1, pageSize: 1, status: ['IN_PROGRESS'] }),
+        pageMyWorkOrders({ pageNum: 1, pageSize: 1, status: ['WAITING_CONFIRM'] }),
+        pageMyWorkOrders({ pageNum: 1, pageSize: 1 })
+      ])
+      todoCards.value = [
+        { label: '待接单', count: assigned.total, hint: '已派工等待接单', path: '/workorder/my', query: { status: 'ASSIGNED' } },
+        { label: '维修中', count: inProgress.total, hint: '进行中的工单', path: '/workorder/my', query: { status: 'IN_PROGRESS' } },
+        { label: '待确认', count: waiting.total, hint: '已报完成等待确认', path: '/workorder/my', query: { status: 'WAITING_CONFIRM' } },
+        { label: '全部工单', count: all.total, hint: '指派给本人的工单', path: '/workorder/my' }
+      ]
+    } else if (user.role === 'ADMIN') {
+      const [all, pending, inProgress, waiting] = await Promise.all([
+        pageWorkOrders({ pageNum: 1, pageSize: 1 }),
+        pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['PENDING'] }),
+        pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['IN_PROGRESS'] }),
+        pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['WAITING_CONFIRM'] })
+      ])
+      todoCards.value = [
+        { label: '全部工单', count: all.total, hint: '全厂维修工单', path: '/workorder/list' },
+        { label: '待派工', count: pending.total, hint: '等待调度', path: '/workorder/list', query: { status: 'PENDING' } },
+        { label: '维修中', count: inProgress.total, hint: '执行中工单', path: '/workorder/list', query: { status: 'IN_PROGRESS' } },
+        { label: '待确认', count: waiting.total, hint: '等待主管确认', path: '/workorder/list', query: { status: 'WAITING_CONFIRM' } }
+      ]
+    } else {
+      const [repairs, supplements, waitingConfirm] = await Promise.all([
+        fetchMyRepairs(),
+        fetchPendingSupplements(),
+        user.isSupervisor ? pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['WAITING_CONFIRM'] }) : Promise.resolve(null)
+      ])
+      const activeStatuses = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_CONFIRM']
+      const processing = (item: RepairItem) => activeStatuses.includes(item.orderStatus || '')
+      const cards: TodoCard[] = []
+      if (user.isSupervisor) {
+        cards.push(
+          { label: '待我审批补充', count: supplements.length, hint: '本车间补充报修待处理', path: '/supplement/list' },
+          {
+            label: '待确认工单',
+            count: waitingConfirm?.total ?? 0,
+            hint: '本车间维修完成待确认',
+            path: '/workorder/list',
+            query: { status: 'WAITING_CONFIRM' }
+          }
+        )
+      } else if (supplements.length > 0) {
+        cards.push({ label: '待我审批补充', count: supplements.length, hint: '作为主报修人待同意', path: '/supplement/list' })
+      }
+      cards.push(
+        { label: '全部报修', count: repairs.length, hint: '本人提交的报修单', path: '/repair/list' },
+        { label: '处理中', count: repairs.filter(processing).length, hint: '工单未进入终态', path: '/repair/list' }
+      )
+      if (!user.isSupervisor) {
+        cards.push(
+          {
+            label: '待确认',
+            count: repairs.filter((item) => item.orderStatus === 'WAITING_CONFIRM').length,
+            hint: '维修完成待确认',
+            path: '/repair/list'
+          },
+          {
+            label: '已结束',
+            count: repairs.filter(
+              (item) =>
+                item.status === 'CANCELLED' ||
+                item.orderStatus === 'CLOSED' ||
+                item.orderStatus === 'CANCELLED'
+            ).length,
+            hint: '已关闭或已撤销',
+            path: '/repair/list'
+          }
+        )
+      }
+      todoCards.value = cards
+    }
+  } catch {
+    todoCards.value = []
+  } finally {
+    loadingTodo.value = false
+  }
+}
+
+async function loadNotifications() {
+  try {
+    const page = await pageNotifications({ pageNum: 1, pageSize: 5 })
+    latestNotifications.value = page.list
+  } catch {
+    latestNotifications.value = []
+  }
+}
+
+async function onNotificationClick(msg: NotificationMessage) {
+  if (!msg.isRead) {
+    try {
+      await markNotificationRead(msg.id)
+      msg.isRead = true
+      notificationStore.fetchUnread()
+    } catch {
+      // 拦截器已提示
+    }
+  }
+  if (msg.refType === 'WORK_ORDER' && msg.refId) {
+    router.push(`/workorder/${msg.refId}`)
+  } else if (msg.refType === 'SUPPLEMENT') {
+    router.push('/supplement/list')
+  }
+}
+
+function goTodo(card: TodoCard) {
+  router.push({ path: card.path, query: card.query })
+}
 
 const today = new Date().toLocaleDateString('zh-CN', {
   year: 'numeric',
@@ -142,31 +324,31 @@ const quickEntries = computed<QuickEntry[]>(() => {
   switch (user.role) {
     case 'ADMIN':
       return [
-        { title: '用户管理', description: '维护账号、角色、车间与启停状态', path: '/system/users', tag: 'M1', icon: User },
-        { title: '车间管理', description: '维护生产车间与维修班组', path: '/system/depts', tag: 'M1', icon: OfficeBuilding },
-        { title: '数据字典', description: '维护可配置的业务字典项', path: '/system/dicts', tag: 'M1', icon: Collection },
+        { title: '用户管理', description: '维护账号、角色、车间与启停状态', path: '/system/users', tag: '基础数据', icon: User },
+        { title: '车间管理', description: '维护生产车间与维修班组', path: '/system/depts', tag: '基础数据', icon: OfficeBuilding },
+        { title: '数据字典', description: '维护可配置的业务字典项', path: '/system/dicts', tag: '基础数据', icon: Collection },
         { title: '统计报表', description: '全厂故障、工作量与备件消耗概览', path: '/stat/fault', tag: 'M4', icon: DataAnalysis }
       ]
     case 'EQUIP_MANAGER':
       return [
-        { title: '工单管理', description: '待派工与超时工单调度、转派', path: '/workorder/list', tag: 'M2', icon: Tickets },
-        { title: '值班排班', description: '维护每日值班技术员与按周复制', path: '/schedule', tag: 'M2', icon: Calendar },
-        { title: '设备台账', description: '设备维护、二维码与状态管理', path: '/equipment/list', tag: 'M1', icon: Monitor },
+        { title: '工单查询', description: '待派工与超时工单调度、转派', path: '/workorder/list', tag: '工单', icon: Tickets },
+        { title: '值班排班', description: '维护每日值班技术员与按周复制', path: '/schedule', tag: '排班', icon: Calendar },
+        { title: '备件台账', description: '备件维护、库存调整与流水', path: '/spare/parts', tag: '备件', icon: Box },
         { title: '统计报表', description: '故障率、MTBF/MTTR 与人员工作量', path: '/stat/fault', tag: 'M4', icon: DataAnalysis }
       ]
     case 'TECHNICIAN':
       return [
-        { title: '我的工单', description: '待接单、维修中与待确认工单', path: '/workorder/my', tag: 'M2', icon: List },
-        { title: '备件台账', description: '查看备件库存与规格（只读）', path: '/spare/parts', tag: 'M3', icon: Box },
-        { title: '领用记录', description: '查看本人领用记录与金额', path: '/spare/usages', tag: 'M3', icon: ShoppingCart },
-        { title: '设备台账', description: '查看设备基础信息（只读）', path: '/equipment/list', tag: 'M1', icon: Monitor }
+        { title: '我的工单', description: '待接单、维修中与待确认工单', path: '/workorder/my', tag: '工单', icon: List },
+        { title: '备件台账', description: '查看备件库存与规格', path: '/spare/parts', tag: '备件', icon: Box },
+        { title: '领用记录', description: '查看本人领用记录与金额', path: '/spare/usages', tag: '备件', icon: ShoppingCart },
+        { title: '设备台账', description: '查看设备基础信息（只读）', path: '/equipment/list', tag: '设备', icon: Monitor }
       ]
     default:
       return [
-        { title: '工单管理', description: user.isSupervisor ? '本车间工单与确认/驳回' : '查看本车间工单进度', path: '/workorder/list', tag: 'M2', icon: Tickets },
-        { title: '报修单', description: '查看本人提交的报修记录', path: '/repair/list', tag: 'M1', icon: Document },
-        { title: '补充报修', description: user.isSupervisor ? '待我处理与代行同意' : '本车间补充报修进度', path: '/supplement/list', tag: 'M3', icon: DocumentAdd },
-        { title: '设备台账', description: '查看本车间设备（只读）', path: '/equipment/list', tag: 'M1', icon: Monitor }
+        { title: '工单查询', description: user.isSupervisor ? '本车间工单与确认/驳回' : '查看本车间工单进度', path: '/workorder/list', tag: '工单', icon: Tickets },
+        { title: '报修单', description: '查看本车间/本人报修记录', path: '/repair/list', tag: '工单', icon: Document },
+        { title: '补充报修', description: user.isSupervisor ? '待我处理与代行同意' : '本车间补充报修进度', path: '/supplement/list', tag: '工单', icon: DocumentAdd },
+        { title: '设备台账', description: '查看本车间设备（只读）', path: '/equipment/list', tag: '设备', icon: Monitor }
       ]
   }
 })
@@ -213,6 +395,40 @@ function go(path: string) {
   font-size: 15px;
   font-weight: 600;
   color: #303133;
+}
+
+.todo-card {
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.todo-card:hover {
+  transform: translateY(-2px);
+}
+
+.todo-count {
+  font-size: 28px;
+  font-weight: 700;
+  color: #409eff;
+  line-height: 1.2;
+}
+
+.todo-count.warn {
+  color: #f56c6c;
+}
+
+.todo-label {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.todo-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
 }
 
 .entry-card {
@@ -270,5 +486,59 @@ function go(path: string) {
   margin-top: 10px;
   color: #909399;
   font-size: 12px;
+}
+
+.notice-item {
+  padding: 8px 0;
+  border-bottom: 1px solid #f2f3f5;
+  cursor: pointer;
+}
+
+.notice-item:last-child {
+  border-bottom: none;
+}
+
+.notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notice-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #606266;
+}
+
+.notice-item.unread .notice-title {
+  font-weight: 600;
+  color: #303133;
+}
+
+.unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #f56c6c;
+  display: inline-block;
+}
+
+.notice-time {
+  font-size: 12px;
+  color: #909399;
+  white-space: nowrap;
+}
+
+.notice-content {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

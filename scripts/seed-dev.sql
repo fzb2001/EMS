@@ -68,3 +68,18 @@ INSERT INTO eq_equipment (code, name, category_id, location_id, dept_id, model, 
 INSERT IGNORE INTO sch_duty (duty_date, technician_id, remark, created_by, created_at) VALUES
 (CURDATE(), 3, '演示值班', 2, NOW()),
 (CURDATE(), 4, '演示值班', 2, NOW());
+
+-- 8) 备件台账与初始入库流水（库存与流水 after_qty 一致）
+INSERT INTO sp_part (id, part_no, name, spec, unit, price, stock_qty, safety_stock, deleted) VALUES
+(1, 'PJ-0001', '主轴轴承',   'SKF-6205-2RS', '个', 380.00,  12, 4, 0),
+(2, 'PJ-0002', '弹性联轴器', 'XL-45',        '套', 120.00,   6, 2, 0),
+(3, 'PJ-0003', '密封圈',     'NBR-40x55x8',  '个', 20.00,   30, 10, 0),
+(4, 'PJ-0004', '伺服驱动器', 'MR-J4-70A',    '台', 3200.00,  2, 2, 0),
+(5, 'PJ-0005', '交流接触器', 'CJX2-2510',    '个', 65.00,    8, 5, 0);
+
+INSERT INTO sp_stock_log (part_id, change_type, quantity, before_qty, after_qty, ref_id, operator_id, remark, created_at) VALUES
+(1, 'IN', 12, 0, 12, NULL, 2, '初始库存', NOW()),
+(2, 'IN', 6,  0, 6,  NULL, 2, '初始库存', NOW()),
+(3, 'IN', 30, 0, 30, NULL, 2, '初始库存', NOW()),
+(4, 'IN', 2,  0, 2,  NULL, 2, '初始库存', NOW()),
+(5, 'IN', 8,  0, 8,  NULL, 2, '初始库存', NOW());

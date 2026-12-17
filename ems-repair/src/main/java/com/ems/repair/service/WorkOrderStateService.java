@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /**
  * T24 表驱动工单状态机：声明每个动作的允许起始状态与目标状态，统一校验 + 乐观锁更新 + 流转日志。
- * M2 实现派工 / 转派 / 接单 / 撤销（待派工、已派工）；报完成/确认/驳回/已开工取消在 M3 扩展。
+ * 派工 / 转派 / 接单 / 报完成 / 确认 / 驳回 / 取消（全部活动状态，角色与设备恢复选项由 Service 校验）。
  */
 @Service
 public class WorkOrderStateService {
@@ -36,9 +36,20 @@ public class WorkOrderStateService {
                 new WorkOrderTransition(WorkOrderAction.REASSIGN, EnumSet.of(WorkOrderStatus.ASSIGNED), WorkOrderStatus.ASSIGNED));
         map.put(WorkOrderAction.ACCEPT,
                 new WorkOrderTransition(WorkOrderAction.ACCEPT, EnumSet.of(WorkOrderStatus.ASSIGNED), WorkOrderStatus.IN_PROGRESS));
+        map.put(WorkOrderAction.COMPLETE,
+                new WorkOrderTransition(WorkOrderAction.COMPLETE, EnumSet.of(WorkOrderStatus.IN_PROGRESS),
+                        WorkOrderStatus.WAITING_CONFIRM));
+        map.put(WorkOrderAction.CONFIRM,
+                new WorkOrderTransition(WorkOrderAction.CONFIRM, EnumSet.of(WorkOrderStatus.WAITING_CONFIRM),
+                        WorkOrderStatus.CLOSED));
+        map.put(WorkOrderAction.REJECT,
+                new WorkOrderTransition(WorkOrderAction.REJECT, EnumSet.of(WorkOrderStatus.WAITING_CONFIRM),
+                        WorkOrderStatus.IN_PROGRESS));
         map.put(WorkOrderAction.CANCEL,
                 new WorkOrderTransition(WorkOrderAction.CANCEL,
-                        EnumSet.of(WorkOrderStatus.PENDING, WorkOrderStatus.ASSIGNED), WorkOrderStatus.CANCELLED));
+                        EnumSet.of(WorkOrderStatus.PENDING, WorkOrderStatus.ASSIGNED,
+                                WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.WAITING_CONFIRM),
+                        WorkOrderStatus.CANCELLED));
         TRANSITIONS = Collections.unmodifiableMap(map);
     }
 

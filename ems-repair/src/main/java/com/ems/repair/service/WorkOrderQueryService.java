@@ -16,16 +16,22 @@ import com.ems.equipment.service.EquipmentService;
 import com.ems.equipment.vo.EquipmentVO;
 import com.ems.repair.dto.WorkOrderQuery;
 import com.ems.repair.entity.RpRequest;
+import com.ems.repair.entity.RpSupplement;
 import com.ems.repair.entity.RpWorkOrder;
 import com.ems.repair.entity.RpWorkOrderLog;
 import com.ems.repair.mapper.RpRequestMapper;
+import com.ems.repair.mapper.RpSupplementMapper;
 import com.ems.repair.mapper.RpWorkOrderLogMapper;
 import com.ems.repair.mapper.RpWorkOrderMapper;
 import com.ems.repair.vo.EquipmentBriefVO;
 import com.ems.repair.vo.LogItemVO;
 import com.ems.repair.vo.RequestInfoVO;
+import com.ems.repair.vo.SupplementItemVO;
+import com.ems.repair.vo.UsageItemVO;
 import com.ems.repair.vo.WorkOrderDetailVO;
 import com.ems.repair.vo.WorkOrderVO;
+import com.ems.spare.service.SpareUsageService;
+import com.ems.spare.vo.UsageVO;
 import com.ems.system.service.DepartmentService;
 import com.ems.system.vo.DepartmentVO;
 import com.ems.system.entity.SysUser;
@@ -63,12 +69,15 @@ public class WorkOrderQueryService {
     private final EqEquipmentMapper equipmentMapper;
     private final DepartmentService departmentService;
     private final EquipmentService equipmentService;
+    private final RpSupplementMapper supplementMapper;
+    private final SpareUsageService spareUsageService;
     private final ObjectMapper objectMapper;
 
     public WorkOrderQueryService(RpWorkOrderMapper workOrderMapper, RpRequestMapper requestMapper,
                                  RpWorkOrderLogMapper logMapper, SysUserMapper userMapper,
                                  EqEquipmentMapper equipmentMapper, DepartmentService departmentService,
-                                 EquipmentService equipmentService, ObjectMapper objectMapper) {
+                                 EquipmentService equipmentService, RpSupplementMapper supplementMapper,
+                                 SpareUsageService spareUsageService, ObjectMapper objectMapper) {
         this.workOrderMapper = workOrderMapper;
         this.requestMapper = requestMapper;
         this.logMapper = logMapper;
@@ -76,6 +85,8 @@ public class WorkOrderQueryService {
         this.equipmentMapper = equipmentMapper;
         this.departmentService = departmentService;
         this.equipmentService = equipmentService;
+        this.supplementMapper = supplementMapper;
+        this.spareUsageService = spareUsageService;
         this.objectMapper = objectMapper;
     }
 
@@ -148,6 +159,8 @@ public class WorkOrderQueryService {
                 operatorName(log.getOperatorId(), operators), log.getRemark(), log.getCreatedAt())).toList();
 
         boolean overdue = isOverdue(priority, status, order.getAssignedAt(), now);
+        List<SupplementItemVO> supplements = buildSupplements(order.getId());
+        List<UsageItemVO> usages = buildUsages(order.getId());
 
         return new WorkOrderDetailVO(
                 order.getId(), order.getOrderNo(), orderType.name(), orderType.getLabel(),
@@ -158,7 +171,44 @@ public class WorkOrderQueryService {
                 order.getFaultCause(), order.getRepairAction(), order.getWorkHours(), order.getRecoveryTime(),
                 order.getDowntimeMinutes(), order.getRejectCount(), order.getRejectReason(), order.getCancelReason(),
                 order.getEquipmentRestored(), Integer.valueOf(1).equals(order.getShortageFlag()), order.getVersion(),
-                equipment, requestInfo, List.of(), List.of(), logVOs);
+                equipment, requestInfo, supplements, usages, logVOs);
+    }
+
+    private List<SupplementItemVO> buildSupplements(Long workOrderId) {
+        List<RpSupplement> supplements = supplementMapper.selectList(new LambdaQueryWrapper<RpSupplement>()
+                .eq(RpSupplement::getWorkOrderId, workOrderId)
+                .orderByAsc(RpSupplement::getId));
+        if (supplements.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> userIds = new HashSet<>();
+        for (RpSupplement supplement : supplements) {
+            if (supplement.getApplicantId() != null) {
+                userIds.add(supplement.getApplicantId());
+            }
+            if (supplement.getApprovedBy() != null) {
+                userIds.add(supplement.getApprovedBy());
+            }
+        }
+        Map<Long, SysUser> users = loadUsers(userIds);
+        return supplements.stream().map(supplement -> {
+            SysUser applicant = supplement.getApplicantId() == null ? null
+                    : users.get(supplement.getApplicantId());
+            SysUser approver = supplement.getApprovedBy() == null ? null : users.get(supplement.getApprovedBy());
+            return new SupplementItemVO(supplement.getId(), supplement.getSupplementNo(),
+                    applicant == null ? null : applicant.getRealName(), supplement.getSupplementDesc(),
+                    supplement.getStatus(), Integer.valueOf(1).equals(supplement.getIsProxy()),
+                    approver == null ? null : approver.getRealName(), supplement.getCreatedAt());
+        }).toList();
+    }
+
+    private List<UsageItemVO> buildUsages(Long workOrderId) {
+        List<UsageVO> usages = spareUsageService.listByWorkOrder(workOrderId);
+        if (usages.isEmpty()) {
+            return List.of();
+        }
+        return usages.stream().map(u -> new UsageItemVO(u.id(), u.partId(), u.partName(), u.quantity(),
+                u.unitPrice(), u.amount(), u.usedAt())).toList();
     }
 
     public static boolean isOverdue(Priority priority, WorkOrderStatus status, LocalDateTime assignedAt,

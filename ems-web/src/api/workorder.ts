@@ -67,3 +67,39 @@ export function cancelWorkOrder(
 ): Promise<WorkOrderBrief> {
   return http.post<WorkOrderBrief>(`/work-orders/${id}/cancel`, payload)
 }
+
+export interface CompleteWorkOrderPayload {
+  faultCause: string
+  repairAction: string
+  workHours: number
+  recoveryTime?: string
+}
+
+export function completeWorkOrder(
+  id: number,
+  payload: CompleteWorkOrderPayload
+): Promise<WorkOrderBrief> {
+  return http.post<WorkOrderBrief>(`/work-orders/${id}/complete`, payload)
+}
+
+export function confirmWorkOrder(id: number, remark?: string): Promise<WorkOrderBrief> {
+  return http.post<WorkOrderBrief>(`/work-orders/${id}/confirm`, { remark: remark || undefined })
+}
+
+export function rejectWorkOrder(id: number, reason: string): Promise<WorkOrderBrief> {
+  return http.post<WorkOrderBrief>(`/work-orders/${id}/reject`, { reason })
+}
+
+export function shortageWorkOrder(
+  id: number,
+  payload: { flag: boolean; remark?: string }
+): Promise<WorkOrderBrief> {
+  return http.post<WorkOrderBrief>(`/work-orders/${id}/shortage`, payload)
+}
+
+export function changeWorkOrderPriority(
+  id: number,
+  payload: { priority: 'URGENT' | 'NORMAL' | 'LOW'; reason: string }
+): Promise<WorkOrderBrief> {
+  return http.put<WorkOrderBrief>(`/work-orders/${id}/priority`, payload)
+}

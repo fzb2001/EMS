@@ -74,6 +74,7 @@ public abstract class CommitTestSupport {
     protected final List<Long> deptIds = new ArrayList<>();
     protected final List<Long> categoryIds = new ArrayList<>();
     protected final List<Long> locationIds = new ArrayList<>();
+    protected final List<Long> partIds = new ArrayList<>();
 
     protected String unique(String prefix) {
         return prefix + "_" + System.nanoTime() % 1000000 + "_" + SEQ.getAndIncrement();
@@ -144,6 +145,16 @@ public abstract class CommitTestSupport {
         return equipment;
     }
 
+    protected long createPart(String name, String price, int stockQty) {
+        jdbcTemplate.update("INSERT INTO sp_part (part_no, name, spec, unit, price, stock_qty, safety_stock, deleted, "
+                        + "created_at) VALUES (?, ?, '测试规格', '个', ?, ?, 0, 0, NOW())",
+                unique("PJ-T"), name, new java.math.BigDecimal(price), stockQty);
+        Long id = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        long partId = id == null ? 0L : id;
+        partIds.add(partId);
+        return partId;
+    }
+
     protected String tokenFor(SysUser user) {
         return jwtUtils.createToken(new UserContext(user.getId(), Role.valueOf(user.getRole()),
                 user.getDeptId(), Integer.valueOf(1).equals(user.getIsSupervisor())));
@@ -177,6 +188,13 @@ public abstract class CommitTestSupport {
             jdbcTemplate.update("DELETE FROM rp_work_order_log WHERE operator_id IN (" + in + ")", args);
             jdbcTemplate.update("DELETE FROM sys_user WHERE id IN (" + in + ")", args);
         }
+        if (!partIds.isEmpty()) {
+            String in = placeholders(partIds);
+            Object[] args = partIds.toArray();
+            jdbcTemplate.update("DELETE FROM sp_stock_log WHERE part_id IN (" + in + ")", args);
+            jdbcTemplate.update("DELETE FROM sp_usage WHERE part_id IN (" + in + ")", args);
+        }
+        deleteIn("sp_part", partIds);
         jdbcTemplate.update("DELETE FROM sch_dispatch_cursor WHERE duty_date = ?", LocalDate.now());
         deleteIn("eq_equipment", equipmentIds);
         deleteIn("eq_location", locationIds);

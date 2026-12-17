@@ -103,7 +103,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import { acceptWorkOrder, pageMyWorkOrders } from '@/api/workorder'
@@ -112,6 +112,7 @@ import { useMetaStore } from '@/stores/meta'
 import { isOverdue } from '@/utils/workorder'
 import type { WorkOrderItem, WorkOrderStatusValue } from '@/types'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const metaStore = useMetaStore()
@@ -123,6 +124,14 @@ const total = ref(0)
 const query = reactive({ pageNum: 1, pageSize: 10 })
 const statusFilter = ref<WorkOrderStatusValue[]>([])
 const nowMs = ref(Date.now())
+
+function initStatusFromUrl() {
+  const raw = route.query.status
+  if (typeof raw !== 'string' || !raw) return
+  statusFilter.value = raw.split(',').filter(Boolean) as WorkOrderStatusValue[]
+}
+
+initStatusFromUrl()
 
 let clockTimer: number | undefined
 onMounted(() => {

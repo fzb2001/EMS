@@ -9,7 +9,12 @@ import com.ems.common.web.PageResult;
 import com.ems.common.web.Result;
 import com.ems.repair.dto.WorkOrderAssignRequest;
 import com.ems.repair.dto.WorkOrderCancelRequest;
+import com.ems.repair.dto.WorkOrderCompleteRequest;
+import com.ems.repair.dto.WorkOrderConfirmRequest;
+import com.ems.repair.dto.WorkOrderPriorityRequest;
 import com.ems.repair.dto.WorkOrderQuery;
+import com.ems.repair.dto.WorkOrderRejectRequest;
+import com.ems.repair.dto.WorkOrderShortageRequest;
 import com.ems.repair.service.WorkOrderQueryService;
 import com.ems.repair.service.WorkOrderService;
 import com.ems.repair.vo.WorkOrderBriefVO;
@@ -20,6 +25,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -103,5 +109,42 @@ public class WorkOrderController {
                                            @Valid @RequestBody WorkOrderCancelRequest request) {
         return Result.success(workOrderService.cancelOrder(id, request.reason(), request.equipmentRestored(),
                 UserContext.get()));
+    }
+
+    @PostMapping("/{id}/complete")
+    @RequireRole(Role.TECHNICIAN)
+    public Result<WorkOrderBriefVO> complete(@PathVariable Long id,
+                                             @RequestBody WorkOrderCompleteRequest request) {
+        return Result.success(workOrderService.complete(id, request, UserContext.get()));
+    }
+
+    @PostMapping("/{id}/confirm")
+    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR})
+    public Result<WorkOrderBriefVO> confirm(@PathVariable Long id,
+                                            @RequestBody(required = false) WorkOrderConfirmRequest request) {
+        return Result.success(workOrderService.confirm(id, request == null ? null : request.remark(),
+                UserContext.get()));
+    }
+
+    @PostMapping("/{id}/reject")
+    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR})
+    public Result<WorkOrderBriefVO> reject(@PathVariable Long id,
+                                           @RequestBody(required = false) WorkOrderRejectRequest request) {
+        return Result.success(workOrderService.reject(id, request == null ? null : request.reason(),
+                UserContext.get()));
+    }
+
+    @PostMapping("/{id}/shortage")
+    @RequireRole(Role.TECHNICIAN)
+    public Result<WorkOrderBriefVO> shortage(@PathVariable Long id,
+                                             @RequestBody WorkOrderShortageRequest request) {
+        return Result.success(workOrderService.markShortage(id, request, UserContext.get()));
+    }
+
+    @PutMapping("/{id}/priority")
+    @RequireRole(Role.EQUIP_MANAGER)
+    public Result<WorkOrderBriefVO> priority(@PathVariable Long id,
+                                             @RequestBody WorkOrderPriorityRequest request) {
+        return Result.success(workOrderService.changePriority(id, request, UserContext.get()));
     }
 }

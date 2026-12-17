@@ -47,13 +47,12 @@
           </el-breadcrumb>
         </div>
         <div class="header-right">
-          <el-tooltip content="通知功能将在后续里程碑接入（当前为占位）" placement="bottom">
-            <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="bell-badge">
-              <el-button circle text class="bell-button" aria-label="站内通知" @click="onBellClick">
-                <el-icon :size="18"><Bell /></el-icon>
-              </el-button>
-            </el-badge>
-          </el-tooltip>
+          <el-badge :value="notificationStore.unreadCount" :max="99" :hidden="notificationStore.unreadCount === 0"
+            class="bell-badge">
+            <el-button circle text class="bell-button" aria-label="站内通知" @click="notificationStore.openDrawer()">
+              <el-icon :size="18"><Bell /></el-icon>
+            </el-button>
+          </el-badge>
 
           <el-dropdown trigger="click" @command="onUserCommand">
             <span class="user-trigger">
@@ -87,11 +86,55 @@
         </router-view>
       </el-main>
     </el-container>
+
+    <el-drawer v-model="notificationStore.drawerVisible" title="站内通知" size="400px" direction="rtl">
+      <div class="notify-toolbar">
+        <el-switch
+          v-model="notificationStore.unreadOnly"
+          active-text="仅看未读"
+          @change="notificationStore.fetchMessages(1)"
+        />
+        <el-button
+          link
+          type="primary"
+          :disabled="notificationStore.unreadCount === 0"
+          @click="notificationStore.readAll()"
+        >
+          全部已读
+        </el-button>
+      </div>
+      <div v-loading="notificationStore.loading" class="notify-list">
+        <template v-if="notificationStore.items.length">
+          <div
+            v-for="msg in notificationStore.items"
+            :key="msg.id"
+            class="notify-item"
+            :class="{ unread: !msg.isRead }"
+            @click="onNotificationClick(msg as NotificationMessage)"
+          >
+            <div class="notify-head">
+              <span class="notify-title">
+                <span v-if="!msg.isRead" class="unread-dot" />
+                {{ msg.title }}
+              </span>
+              <span class="notify-time">{{ msg.createdAt }}</span>
+            </div>
+            <div class="notify-content">{{ msg.content }}</div>
+          </div>
+        </template>
+        <el-empty v-else-if="!notificationStore.loading" description="暂无通知" :image-size="70" />
+      </div>
+      <div v-if="notificationStore.total > notificationStore.items.length" class="notify-footer">
+        <el-button link type="primary" @click="notificationStore.fetchMessages(notificationStore.pageNum + 1)">
+          加载更多（{{ notificationStore.items.length }} / {{ notificationStore.total }}）
+        </el-button>
+      </div>
+    </el-drawer>
   </el-container>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -120,11 +163,14 @@ import {
 import { filterMenusByRole, resolveBreadcrumb } from '@/config/menus'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
+import { useNotificationStore } from '@/stores/notification'
+import type { NotificationMessage } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const metaStore = useMetaStore()
+const notificationStore = useNotificationStore()
 
 // 详情页高亮对应列表菜单
 const activeMenu = computed(() => {
@@ -158,9 +204,6 @@ const iconMap: Record<string, Component> = {
   Search
 }
 
-// 未读数占位：M3 通知模块接入后改为 60 秒轮询 /api/notifications/unread-count
-const unreadCount = ref(0)
-
 const menus = computed(() => filterMenusByRole(auth.role))
 const defaultOpeneds = computed(() =>
   menus.value.filter((item) => item.children && item.children.length).map((item) => item.path)
@@ -188,10 +231,21 @@ onMounted(() => {
   // 枚举中文标签统一从后端下发；同时校验 token 对应账号仍启用、角色/姓名无变更
   metaStore.loadEnums().catch(() => undefined)
   auth.fetchMe().catch(() => undefined)
+  notificationStore.startPolling()
 })
 
-function onBellClick() {
-  ElMessage.info('通知功能将在后续里程碑接入')
+onUnmounted(() => {
+  notificationStore.stopPolling()
+})
+
+async function onNotificationClick(msg: NotificationMessage) {
+  await notificationStore.readOne(msg)
+  notificationStore.drawerVisible = false
+  if (msg.refType === 'WORK_ORDER' && msg.refId) {
+    await router.push(`/workorder/${msg.refId}`)
+  } else if (msg.refType === 'SUPPLEMENT') {
+    await router.push('/supplement/list')
+  }
 }
 
 async function onUserCommand(command: string) {
@@ -209,6 +263,7 @@ async function onUserCommand(command: string) {
     } catch {
       return
     }
+    notificationStore.reset()
     await auth.logout()
     ElMessage.success('已退出登录')
     await router.replace('/login')
@@ -343,5 +398,78 @@ async function onUserCommand(command: string) {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.bell-badge {
+  margin-right: 8px;
+}
+
+.notify-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.notify-list {
+  min-height: 200px;
+}
+
+.notify-item {
+  padding: 12px 4px;
+  border-bottom: 1px solid #f2f3f5;
+  cursor: pointer;
+}
+
+.notify-item:hover {
+  background-color: #f5f7fa;
+}
+
+.notify-item.unread .notify-title {
+  font-weight: 600;
+  color: #303133;
+}
+
+.notify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notify-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #f56c6c;
+  display: inline-block;
+}
+
+.notify-time {
+  font-size: 12px;
+  color: #909399;
+  white-space: nowrap;
+}
+
+.notify-content {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #909399;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.notify-footer {
+  text-align: center;
+  padding-top: 10px;
 }
 </style>

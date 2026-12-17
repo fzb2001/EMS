@@ -10,7 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  */
 @SpringBootApplication
 @MapperScan({"com.ems.system.mapper", "com.ems.equipment.mapper",
-        "com.ems.schedule.mapper", "com.ems.repair.mapper"})
+        "com.ems.schedule.mapper", "com.ems.spare.mapper", "com.ems.repair.mapper"})
 public class EmsApplication {
 
     public static void main(String[] args) {

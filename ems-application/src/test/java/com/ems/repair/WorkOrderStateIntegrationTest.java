@@ -319,7 +319,7 @@ class WorkOrderStateIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void cancel_managerOnPending_allowed_andInProgressRejectedInM2() throws Exception {
+    void cancel_managerOnPending_allowed_andInProgressRequiresEquipmentRestoredInM3() throws Exception {
         long reqPending = insertRequest(eqA1, wsA, op01.getId(), 0);
         long pendingOrder = insertOrder("PENDING", null, eqA1, wsA, reqPending, "NORMAL", null);
         insertLock(eqA1, pendingOrder, op01.getId());
@@ -329,14 +329,23 @@ class WorkOrderStateIntegrationTest extends IntegrationTestSupport {
         assertThat(jdbcTemplate.queryForObject("SELECT status FROM rp_work_order WHERE id=?", String.class,
                 pendingOrder)).isEqualTo("CANCELLED");
 
+        // M3：维修中且停机的工单取消必须选择设备是否已恢复
         long reqProgress = insertRequest(eqA1, wsA, op01.getId(), 1);
         long progressOrder = insertOrder("IN_PROGRESS", tech01.getId(), eqA1, wsA, reqProgress, "NORMAL", 1);
         insertLock(eqA1, progressOrder, op01.getId());
         jdbcTemplate.update("UPDATE eq_equipment SET status='MAINTENANCE' WHERE id=?", eqA1);
-        MvcResult rejected = postAction(equip, "/api/work-orders/" + progressOrder + "/cancel", payload,
+        MvcResult missing = postAction(equip, "/api/work-orders/" + progressOrder + "/cancel", payload,
                 status().isBadRequest());
-        assertThat(body(rejected).get("message").asText())
-                .isEqualTo("当前工单状态为「维修中」，无法执行「取消」");
+        assertThat(body(missing).get("message").asText()).isEqualTo("请选择设备是否已恢复运行");
+
+        payload.put("equipmentRestored", false);
+        postAction(equip, "/api/work-orders/" + progressOrder + "/cancel", payload, status().isOk());
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM rp_work_order WHERE id=?", String.class,
+                progressOrder)).isEqualTo("CANCELLED");
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM eq_equipment WHERE id=?", String.class, eqA1))
+                .isEqualTo("MAINTENANCE");
+        assertThat(jdbcTemplate.queryForObject("SELECT manual_maintenance FROM eq_equipment WHERE id=?",
+                Integer.class, eqA1)).isEqualTo(1);
     }
 
     @Test
@@ -359,14 +368,17 @@ class WorkOrderStateIntegrationTest extends IntegrationTestSupport {
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM rp_equipment_lock WHERE equipment_id=?", Integer.class, eqA1)).isZero();
 
-        // 已开工工单报修人不可撤销；设备管理员在 M2 仅允许待派工/已派工取消
+        // 已开工工单报修人不可撤销（403）；设备管理员可取消（未停机无需 equipmentRestored）
         long reqProgress = insertRequest(eqA1, wsA, op01.getId(), 0);
         long progressOrder = insertOrder("IN_PROGRESS", tech01.getId(), eqA1, wsA, reqProgress, "NORMAL", 1);
         insertLock(eqA1, progressOrder, op01.getId());
         MvcResult rejected = postAction(op01, "/api/repairs/" + reqProgress + "/cancel", Map.of(),
-                status().isBadRequest());
-        assertThat(body(rejected).get("message").asText())
-                .isEqualTo("当前工单状态为「维修中」，无法执行「取消」");
+                status().isForbidden());
+        assertThat(body(rejected).get("message").asText()).isEqualTo("仅设备管理员可取消已开工工单");
+        postAction(equip, "/api/repairs/" + reqProgress + "/cancel", Map.of("reason", "管理员取消"),
+                status().isOk());
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM rp_request WHERE id=?", String.class,
+                reqProgress)).isEqualTo("CANCELLED");
         // 设备管理员可撤销待派工报修（换一台设备构造，避免与进行中工单的设备锁冲突）
         long reqPending = insertRequest(eqB1, wsB, op02.getId(), 0);
         long pendingOrder = insertOrder("PENDING", null, eqB1, wsB, reqPending, "NORMAL", null);

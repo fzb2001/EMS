@@ -29,7 +29,11 @@ const IMPLEMENTED_PATHS = new Set([
   '/schedule',
   '/workorder/list',
   '/workorder/my',
-  '/repair/list'
+  '/repair/list',
+  '/supplement/list',
+  '/spare/parts',
+  '/spare/usages',
+  '/spare/logs'
 ])
 
 const placeholderRoutes: RouteRecordRaw[] = menuRoutes
@@ -153,6 +157,30 @@ const routes: RouteRecordRaw[] = [
         name: 'RepairList',
         component: () => import('@/views/repair/RepairListView.vue'),
         meta: { ...metaOf('/repair/list') }
+      },
+      {
+        path: '/supplement/list',
+        name: 'SupplementList',
+        component: () => import('@/views/supplement/SupplementListView.vue'),
+        meta: { ...metaOf('/supplement/list') }
+      },
+      {
+        path: '/spare/parts',
+        name: 'SpareParts',
+        component: () => import('@/views/spare/SparePartsView.vue'),
+        meta: { ...metaOf('/spare/parts') }
+      },
+      {
+        path: '/spare/usages',
+        name: 'SpareUsages',
+        component: () => import('@/views/spare/SpareUsagesView.vue'),
+        meta: { ...metaOf('/spare/usages') }
+      },
+      {
+        path: '/spare/logs',
+        name: 'StockLogs',
+        component: () => import('@/views/spare/StockLogsView.vue'),
+        meta: { ...metaOf('/spare/logs') }
       },
       {
         path: '/system/users',

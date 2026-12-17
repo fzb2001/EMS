@@ -79,4 +79,15 @@ public class NotifyService {
                                                String refType, Long refId) {
         sendToRoleAfterCommit(Role.EQUIP_MANAGER, type, title, content, refType, refId);
     }
+
+    /** 全员设备管理员 + 指定车间的启用主管（用于报完成待确认、补充报修超时代行通知） */
+    public void sendToEquipManagersAndSupervisorsAfterCommit(Long deptId, MessageType type, String title,
+                                                             String content, String refType, Long refId) {
+        List<Long> receivers = new java.util.ArrayList<>(messageMapper.selectEnabledUserIdsByRole(
+                Role.EQUIP_MANAGER.name()));
+        if (deptId != null) {
+            receivers.addAll(messageMapper.selectEnabledSupervisorIdsByDept(deptId));
+        }
+        sendAfterCommit(receivers, type, title, content, refType, refId);
+    }
 }

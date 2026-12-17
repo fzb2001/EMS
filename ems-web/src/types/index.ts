@@ -497,3 +497,197 @@ export interface UploadResult {
   url: string
   name: string
 }
+
+// ---------- M3 备件 ----------
+
+export interface Part {
+  id: number
+  partNo: string
+  name: string
+  spec: string | null
+  unit: string
+  price: number
+  stockQty: number
+  safetyStock: number
+  lowStock: boolean
+  createdAt: string
+}
+
+export interface PartQuery {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  lowStock?: boolean
+}
+
+export interface PartPayload {
+  name: string
+  spec?: string
+  unit?: string
+  price?: number
+  stockQty?: number
+  safetyStock?: number
+}
+
+export interface StockAdjustPayload {
+  changeType: 'IN' | 'ADJUST'
+  quantity: number
+  remark: string
+}
+
+export interface StockAdjustResult {
+  partId: number
+  stockQtyAfter: number
+}
+
+export interface StockLogItem {
+  id: number
+  partId: number
+  partNo: string | null
+  partName: string | null
+  changeType: 'IN' | 'OUT' | 'ADJUST'
+  changeTypeLabel: string
+  quantity: number
+  beforeQty: number
+  afterQty: number
+  refId: number | null
+  operatorId: number | null
+  operatorName: string | null
+  remark: string | null
+  createdAt: string
+}
+
+export interface StockLogQuery {
+  pageNum: number
+  pageSize: number
+  partId?: number | null
+  changeType?: 'IN' | 'OUT' | 'ADJUST' | ''
+  startDate?: string
+  endDate?: string
+}
+
+export interface SpareUsageItem {
+  id: number
+  workOrderId: number
+  orderNo: string | null
+  equipmentName: string | null
+  partId: number
+  partNo: string | null
+  partName: string | null
+  spec: string | null
+  unit: string | null
+  quantity: number
+  unitPrice: number
+  amount: number
+  usedBy: number
+  usedByName: string | null
+  usedAt: string
+}
+
+export interface SpareUsageQuery {
+  pageNum: number
+  pageSize: number
+  workOrderId?: number | null
+  partId?: number | null
+  startDate?: string
+  endDate?: string
+}
+
+export interface SpareUsagePayload {
+  workOrderId: number
+  partId: number
+  quantity: number
+}
+
+export interface SpareUsageResult {
+  usageId: number
+  stockQtyAfter: number
+  amount: number
+}
+
+// ---------- M3 补充报修 ----------
+
+export type SupplementStatusValue =
+  | 'PENDING_APPROVAL'
+  | 'MERGED'
+  | 'REJECTED'
+  | 'WITHDRAWN'
+  | 'INVALID'
+
+export interface SupplementRecord {
+  id: number
+  supplementNo: string
+  requestId: number
+  workOrderId: number
+  orderNo: string | null
+  requestNo: string | null
+  equipmentId: number
+  equipmentName: string | null
+  equipmentCode: string | null
+  deptId: number | null
+  deptName: string | null
+  applicantId: number
+  applicantName: string | null
+  supplementDesc: string
+  photos: string[]
+  status: SupplementStatusValue
+  statusLabel: string
+  approvedBy: number | null
+  approvedByName: string | null
+  approvedAt: string | null
+  isProxy: boolean
+  rejectReason: string | null
+  createdAt: string
+  reporterId: number | null
+  reporterName: string | null
+  reporterActive: boolean
+  canApprove: boolean
+  canReject: boolean
+  canWithdraw: boolean
+  canProxy: boolean
+  proxyReason: 'TIMEOUT' | 'REPORTER_INACTIVE' | null
+}
+
+export interface SupplementAction {
+  status: SupplementStatusValue
+  statusLabel: string
+  isProxy: boolean
+  approvedBy: number | null
+  approvedByName: string | null
+}
+
+export interface SupplementQuery {
+  pageNum: number
+  pageSize: number
+  status?: SupplementStatusValue | ''
+  workOrderId?: number | null
+  applicantId?: number | null
+  keyword?: string
+}
+
+export interface SupplementCreatePayload {
+  workOrderId: number
+  supplementDesc: string
+  photos?: string[]
+}
+
+// ---------- M3 通知 ----------
+
+export interface NotificationMessage {
+  id: number
+  msgType: string
+  msgTypeLabel: string
+  title: string
+  content: string
+  refType: string | null
+  refId: number | null
+  isRead: boolean
+  readAt: string | null
+  createdAt: string
+}
+
+export interface NotificationQuery {
+  pageNum: number
+  pageSize: number
+  unreadOnly?: boolean
+}
