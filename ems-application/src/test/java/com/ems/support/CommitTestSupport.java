@@ -155,6 +155,55 @@ public abstract class CommitTestSupport {
         return partId;
     }
 
+    /** 直接落一条报修单（M4 定时任务测试用），返回 requestId */
+    protected long insertRequestRow(long equipmentId, long deptId, long reporterId, boolean downtime,
+                                    java.time.LocalDateTime createdAt) {
+        jdbcTemplate.update("INSERT INTO rp_request (request_no, equipment_id, dept_id, reporter_id, fault_desc, "
+                        + "priority, is_downtime, downtime_start, status, created_at) "
+                        + "VALUES (?, ?, ?, ?, '测试报修', 'NORMAL', ?, ?, 'SUBMITTED', ?)",
+                unique("BX-T"), equipmentId, deptId, reporterId, downtime ? 1 : 0,
+                downtime ? createdAt : null, createdAt);
+        Long id = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        return id == null ? 0L : id;
+    }
+
+    /** 直接落一条工单（M4 定时任务测试用），返回 workOrderId */
+    protected long insertWorkOrderRow(long requestId, long equipmentId, long deptId, Long assigneeId, String status,
+                                      java.time.LocalDateTime createdAt) {
+        jdbcTemplate.update("INSERT INTO rp_work_order (order_no, order_type, request_id, equipment_id, dept_id, "
+                        + "assignee_id, status, priority, assigned_at, version, created_at) "
+                        + "VALUES (?, 'FAULT', ?, ?, ?, ?, ?, 'NORMAL', ?, 0, ?)",
+                unique("GD-T"), requestId, equipmentId, deptId, assigneeId, status,
+                assigneeId == null ? null : createdAt, createdAt);
+        Long id = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        return id == null ? 0L : id;
+    }
+
+    /** 直接落一条补充报修单，返回 supplementId */
+    protected long insertSupplementRow(long requestId, long workOrderId, long equipmentId, long deptId,
+                                       long applicantId, String status, java.time.LocalDateTime createdAt,
+                                       java.time.LocalDateTime notifiedProxyAt) {
+        jdbcTemplate.update("INSERT INTO rp_supplement (supplement_no, request_id, work_order_id, equipment_id, "
+                        + "dept_id, applicant_id, supplement_desc, status, is_proxy, notified_proxy_at, created_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, '测试补充说明', ?, 0, ?, ?)",
+                unique("BC-T"), requestId, workOrderId, equipmentId, deptId, applicantId, status,
+                notifiedProxyAt, createdAt);
+        Long id = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        return id == null ? 0L : id;
+    }
+
+    protected void insertLockRow(long equipmentId, long workOrderId, long lockedBy) {
+        jdbcTemplate.update("INSERT INTO rp_equipment_lock (equipment_id, work_order_id, locked_at, locked_by) "
+                + "VALUES (?, ?, NOW(), ?)", equipmentId, workOrderId, lockedBy);
+    }
+
+    protected void insertWorkOrderLogRow(long workOrderId, String action, long operatorId,
+                                         java.time.LocalDateTime createdAt) {
+        jdbcTemplate.update("INSERT INTO rp_work_order_log (work_order_id, action, from_status, to_status, "
+                + "operator_id, remark, created_at) VALUES (?, ?, NULL, NULL, ?, '测试日志', ?)",
+                workOrderId, action, operatorId, createdAt);
+    }
+
     protected String tokenFor(SysUser user) {
         return jwtUtils.createToken(new UserContext(user.getId(), Role.valueOf(user.getRole()),
                 user.getDeptId(), Integer.valueOf(1).equals(user.getIsSupervisor())));

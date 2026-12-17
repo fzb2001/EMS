@@ -30,3 +30,10 @@ ems:
     expire-hours: ${EMS_JWT_EXPIRE_HOURS:12}
   upload-dir: ${EMS_UPLOAD_DIR:./uploads}
   h5-base-url: ${EMS_H5_BASE_URL:http://localhost:5173/h5/repair}
+  jobs:
+    # 单实例定时任务开关；集群/多实例部署时必须关闭或仅保留一个实例（V1.0 无分布式锁）
+    enabled: ${EMS_JOBS_ENABLED:true}
+    cron:
+      supplement-timeout: ${EMS_CRON_SUPPLEMENT_TIMEOUT:0 */30 * * * *}
+      lock-consistency: ${EMS_CRON_LOCK_CONSISTENCY:0 10 0 * * *}
+      shortage-summary: ${EMS_CRON_SHORTAGE_SUMMARY:0 0 9 * * *}

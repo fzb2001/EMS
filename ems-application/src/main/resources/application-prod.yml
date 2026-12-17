@@ -1,0 +1,37 @@
+# 生产环境配置（--spring.profiles.active=prod）
+# 所有项均可通过环境变量覆盖；详见 docs/部署文档.md 与 deploy/ems.env.example
+server:
+  port: ${EMS_SERVER_PORT:8080}
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${EMS_DB_HOST:127.0.0.1}:${EMS_DB_PORT:3306}/${EMS_DB_NAME:ems}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${EMS_DB_USER:ems}
+    password: ${EMS_DB_PASSWORD:change-me}
+    hikari:
+      maximum-pool-size: ${EMS_DB_POOL_SIZE:20}
+      minimum-idle: 2
+      connection-timeout: 10000
+
+ems:
+  jwt:
+    # 生产必须通过环境变量 EMS_JWT_SECRET 设置为至少 32 字节的随机串
+    secret: ${EMS_JWT_SECRET:ems-prod-secret-change-me-at-least-32-bytes-long}
+    expire-hours: ${EMS_JWT_EXPIRE_HOURS:12}
+  upload-dir: ${EMS_UPLOAD_DIR:/data/ems/uploads}
+  h5-base-url: ${EMS_H5_BASE_URL:http://localhost/h5/repair}
+  jobs:
+    # 单实例约束：仅允许一个应用实例开启定时任务（V1.0 无分布式锁）
+    enabled: ${EMS_JOBS_ENABLED:true}
+    cron:
+      supplement-timeout: ${EMS_CRON_SUPPLEMENT_TIMEOUT:0 */30 * * * *}
+      lock-consistency: ${EMS_CRON_LOCK_CONSISTENCY:0 10 0 * * *}
+      shortage-summary: ${EMS_CRON_SHORTAGE_SUMMARY:0 0 9 * * *}
+
+# 生产默认关闭 OpenAPI/Swagger，演示环境可设置 EMS_OPENAPI_ENABLED=true 开放
+springdoc:
+  api-docs:
+    enabled: ${EMS_OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${EMS_OPENAPI_ENABLED:false}

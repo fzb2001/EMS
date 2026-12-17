@@ -1,0 +1,20 @@
+[Unit]
+Description=EMS Equipment Maintenance System
+After=network.target mysqld.service
+Wants=mysqld.service
+
+[Service]
+Type=simple
+User=ems
+Group=ems
+WorkingDirectory=/opt/ems
+EnvironmentFile=/opt/ems/ems.env
+ExecStart=/usr/lib/jvm/java-17-openjdk/bin/java -Xms512m -Xmx1g -jar /opt/ems/ems-application.jar --spring.profiles.active=prod
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

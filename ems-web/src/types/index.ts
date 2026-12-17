@@ -691,3 +691,92 @@ export interface NotificationQuery {
   pageSize: number
   unreadOnly?: boolean
 }
+
+// ---------- M4 统计报表 ----------
+
+export type StatDimension = 'EQUIPMENT' | 'CATEGORY' | 'DEPT'
+
+export interface StatQueryParams {
+  startDate?: string
+  endDate?: string
+  deptId?: number | null
+  categoryId?: number | null
+}
+
+export interface StatOverview {
+  startDate: string
+  endDate: string
+  equipmentCount: number
+  faultCount: number
+  faultRate: number | null
+  totalDowntimeMinutes: number
+  mtbfHours: number | null
+  mttrHours: number | null
+  responseHours: number | null
+  totalWorkHours: number
+  totalPartsAmount: number
+  shortageOrderCount: number
+}
+
+export interface FaultSummary {
+  faultCount: number
+  equipmentCount: number
+  faultRate: number | null
+  totalDowntimeMinutes: number
+  mtbfHours: number | null
+  mttrHours: number | null
+  responseHours: number | null
+}
+
+export interface FaultRow {
+  dimensionId: number
+  dimensionName: string
+  dimensionCode: string | null
+  equipmentCount: number
+  faultCount: number
+  faultRate: number | null
+  downtimeMinutes: number
+  mtbfHours: number | null
+  mttrHours: number | null
+  responseHours: number | null
+}
+
+export interface FaultReport {
+  summary: FaultSummary
+  rows: FaultRow[]
+}
+
+export interface WorkloadRow {
+  userId: number
+  userName: string
+  acceptedCount: number
+  completedCount: number
+  closedCount: number
+  rejectCount: number
+  workHours: number
+}
+
+export interface WorkloadReport {
+  rows: WorkloadRow[]
+}
+
+export interface PartsRow {
+  partId: number
+  partNo: string
+  partName: string
+  spec: string | null
+  unit: string
+  quantity: number
+  amount: number
+}
+
+export interface PartsSummary {
+  totalQuantity: number
+  totalAmount: number
+  shortageOrderCount: number
+}
+
+export interface PartsReport {
+  rows: PartsRow[]
+  summary: PartsSummary
+}

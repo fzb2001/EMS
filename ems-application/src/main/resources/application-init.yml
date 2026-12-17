@@ -1,0 +1,10 @@
+# 种子数据初始化 profile：java -jar ems-application.jar --spring.profiles.active=init
+# 执行完种子初始化后退出；初始化阶段不启动定时任务、不占用业务端口
+server:
+  port: 0
+
+ems:
+  init:
+    exit: ${EMS_INIT_EXIT:true}
+  jobs:
+    enabled: false

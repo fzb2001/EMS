@@ -33,7 +33,8 @@ const IMPLEMENTED_PATHS = new Set([
   '/supplement/list',
   '/spare/parts',
   '/spare/usages',
-  '/spare/logs'
+  '/spare/logs',
+  '/stat/fault'
 ])
 
 const placeholderRoutes: RouteRecordRaw[] = menuRoutes
@@ -181,6 +182,18 @@ const routes: RouteRecordRaw[] = [
         name: 'StockLogs',
         component: () => import('@/views/spare/StockLogsView.vue'),
         meta: { ...metaOf('/spare/logs') }
+      },
+      {
+        path: '/stat/fault',
+        name: 'StatReport',
+        component: () => import('@/views/stat/StatReportView.vue'),
+        meta: { ...metaOf('/stat/fault') }
+      },
+      {
+        path: '/stat/fault',
+        name: 'StatReport',
+        component: () => import('@/views/stat/StatReportView.vue'),
+        meta: { ...metaOf('/stat/fault') }
       },
       {
         path: '/system/users',
