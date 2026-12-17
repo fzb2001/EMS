@@ -12,7 +12,6 @@
         :default-active="activeMenu"
         :default-openeds="defaultOpeneds"
         router
-        unique-opened
         class="app-menu"
         background-color="#001529"
         text-color="#bfcbd9"
@@ -102,6 +101,7 @@ import {
   Calendar,
   Collection,
   CollectionTag,
+  Cpu,
   DataAnalysis,
   Document,
   DocumentAdd,
@@ -110,6 +110,7 @@ import {
   Monitor,
   Odometer,
   OfficeBuilding,
+  Search,
   Setting,
   ShoppingCart,
   SwitchButton,
@@ -139,6 +140,7 @@ const activeMenu = computed(() => {
 const iconMap: Record<string, Component> = {
   Odometer,
   Monitor,
+  Cpu,
   Location,
   CollectionTag,
   Tickets,
@@ -152,7 +154,8 @@ const iconMap: Record<string, Component> = {
   Setting,
   User,
   OfficeBuilding,
-  Collection
+  Collection,
+  Search
 }
 
 // 未读数占位：M3 通知模块接入后改为 60 秒轮询 /api/notifications/unread-count

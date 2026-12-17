@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <div>
-            <span class="card-title">设备台账</span>
+            <span class="card-title">设备管理</span>
             <span class="card-sub">
               {{ auth.user?.role === 'OPERATOR' ? '仅显示本车间设备（只读）' : '全厂设备台账' }}
             </span>

@@ -21,18 +21,29 @@ export const MENU_ITEMS: MenuItem[] = [
   { title: '工作台', path: '/dashboard', icon: 'Odometer', roles: ALL_ROLES },
   {
     title: '设备台账',
-    path: '/equipment/list',
+    path: '/equipment',
     icon: 'Monitor',
     roles: ALL_ROLES,
+    group: true,
     children: [
+      { title: '设备管理', path: '/equipment/list', icon: 'Cpu', roles: ALL_ROLES },
       { title: '位置管理', path: '/equipment/location', icon: 'Location', roles: MANAGER_AND_ADMIN },
       { title: '设备分类', path: '/equipment/category', icon: 'CollectionTag', roles: MANAGER_AND_ADMIN }
     ]
   },
-  { title: '工单管理', path: '/workorder/list', icon: 'Tickets', roles: MANAGER_ADMIN_OPERATOR },
   { title: '我的工单', path: '/workorder/my', icon: 'List', roles: ['TECHNICIAN'] },
-  { title: '报修单', path: '/repair/list', icon: 'Document', roles: MANAGER_ADMIN_OPERATOR },
-  { title: '补充报修', path: '/supplement/list', icon: 'DocumentAdd', roles: MANAGER_ADMIN_OPERATOR },
+  {
+    title: '工单管理',
+    path: '/workorder',
+    icon: 'Tickets',
+    roles: MANAGER_ADMIN_OPERATOR,
+    group: true,
+    children: [
+      { title: '工单查询', path: '/workorder/list', icon: 'Search', roles: MANAGER_ADMIN_OPERATOR },
+      { title: '报修单', path: '/repair/list', icon: 'Document', roles: MANAGER_ADMIN_OPERATOR },
+      { title: '补充报修', path: '/supplement/list', icon: 'DocumentAdd', roles: MANAGER_ADMIN_OPERATOR }
+    ]
+  },
   { title: '值班排班', path: '/schedule', icon: 'Calendar', roles: MANAGER_AND_ADMIN },
   { title: '备件台账', path: '/spare/parts', icon: 'Box', roles: [...MANAGER_AND_ADMIN, 'TECHNICIAN'] },
   {

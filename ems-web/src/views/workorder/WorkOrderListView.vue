@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <div>
-            <span class="card-title">工单管理</span>
+            <span class="card-title">工单查询</span>
             <span class="card-sub">
               {{ scopeText }}
             </span>
