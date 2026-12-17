@@ -1,5 +1,6 @@
 import { http } from '@/api/http'
 import type {
+  EquipmentHistoryItem,
   CategoryNode,
   CategoryPayload,
   Equipment,
@@ -82,4 +83,8 @@ export function changeEquipmentStatus(
 
 export function fetchEquipmentQrCode(id: number): Promise<Blob> {
   return http.get<Blob>(`/equipments/${id}/qrcode`, undefined, { responseType: 'blob' })
+}
+
+export function fetchEquipmentHistory(id: number): Promise<EquipmentHistoryItem[]> {
+  return http.get<EquipmentHistoryItem[]>(`/equipments/${id}/history`)
 }

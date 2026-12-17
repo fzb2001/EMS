@@ -1,4 +1,4 @@
-import { http } from '@/api/http'
+import { http, service } from '@/api/http'
 import type {
   FaultReport,
   PartsReport,
@@ -36,4 +36,21 @@ export function fetchWorkloadReport(params: StatQueryParams): Promise<WorkloadRe
 
 export function fetchPartsReport(params: StatQueryParams): Promise<PartsReport> {
   return http.get<PartsReport>('/stat/parts', buildQuery(params))
+}
+
+export type StatExportReport = 'fault' | 'workload' | 'parts'
+
+/** 导出统计报表 Excel（返回二进制流，文件名由调用方生成） */
+export function exportStatReport(
+  report: StatExportReport,
+  params: StatQueryParams & { dimension?: StatDimension }
+): Promise<Blob> {
+  const query: Record<string, unknown> = { report, ...buildQuery(params) }
+  if (report === 'fault' && params.dimension) {
+    query.dimension = params.dimension
+  }
+  return service.get('/stat/export', {
+    params: query,
+    responseType: 'blob'
+  }) as unknown as Promise<Blob>
 }

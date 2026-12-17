@@ -37,3 +37,5 @@ ems:
       supplement-timeout: ${EMS_CRON_SUPPLEMENT_TIMEOUT:0 */30 * * * *}
       lock-consistency: ${EMS_CRON_LOCK_CONSISTENCY:0 10 0 * * *}
       shortage-summary: ${EMS_CRON_SHORTAGE_SUMMARY:0 0 9 * * *}
+      pm-due-scan: ${EMS_CRON_PM_DUE_SCAN:0 5 0 * * *}
+      pm-overdue-summary: ${EMS_CRON_PM_OVERDUE_SUMMARY:0 0 9 * * *}

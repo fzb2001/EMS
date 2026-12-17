@@ -40,4 +40,14 @@ public interface RpWorkOrderMapper extends BaseMapper<RpWorkOrder> {
             + "WHERE w.status IN ('PENDING','ASSIGNED','IN_PROGRESS','WAITING_CONFIRM') "
             + "AND (w.assignee_id = #{userId} OR r.reporter_id = #{userId})")
     int countActiveByUser(@Param("userId") Long userId);
+
+    /** PM 计划已关闭工单数（执行率分子） */
+    @Select("SELECT COUNT(*) FROM rp_work_order WHERE pm_plan_id = #{planId} AND order_type = 'PM' "
+            + "AND status = 'CLOSED'")
+    int countClosedPmOrders(@Param("planId") Long planId);
+
+    /** PM 计划是否存在未关闭的 PM 工单（6.12.2 上一期未完成，手动生成前置校验） */
+    @Select("SELECT COUNT(*) FROM rp_work_order WHERE pm_plan_id = #{planId} AND order_type = 'PM' "
+            + "AND status IN ('PENDING','ASSIGNED','IN_PROGRESS','WAITING_CONFIRM')")
+    int countUnfinishedPmOrders(@Param("planId") Long planId);
 }

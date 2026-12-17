@@ -37,6 +37,7 @@
         <mybatis-plus.version>3.5.9</mybatis-plus.version>
         <jjwt.version>0.12.6</jjwt.version>
         <zxing.version>3.5.3</zxing.version>
+        <poi.version>5.2.5</poi.version>
     </properties>
 
     <dependencyManagement>

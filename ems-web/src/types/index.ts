@@ -716,6 +716,9 @@ export interface StatOverview {
   totalWorkHours: number
   totalPartsAmount: number
   shortageOrderCount: number
+  urgentOrderCount: number
+  timelyOrderCount: number
+  timelyRate: number | null
 }
 
 export interface FaultSummary {
@@ -726,6 +729,9 @@ export interface FaultSummary {
   mtbfHours: number | null
   mttrHours: number | null
   responseHours: number | null
+  urgentOrderCount: number
+  timelyOrderCount: number
+  timelyRate: number | null
 }
 
 export interface FaultRow {
@@ -779,4 +785,105 @@ export interface PartsSummary {
 export interface PartsReport {
   rows: PartsRow[]
   summary: PartsSummary
+}
+
+
+// ---------- M5 PM 预防性维护 / 设备维修历史 ----------
+
+export type PmPlanStatusValue = 'ACTIVE' | 'SUSPENDED' | 'DISABLED'
+
+export interface PmPlan {
+  id: number
+  equipmentId: number
+  equipmentCode: string | null
+  equipmentName: string | null
+  name: string
+  maintainItems: string
+  cycleDays: number
+  nextDueDate: string
+  ownerId: number | null
+  ownerName: string | null
+  status: PmPlanStatusValue
+  statusLabel: string
+  overdue: boolean
+  overdueSince: string | null
+  skipCount: number
+  lastGeneratedDate: string | null
+  generatedCount: number
+  closedCount: number
+  createdAt: string
+}
+
+export interface PmPlanPayload {
+  equipmentId: number | null
+  name: string
+  maintainItems: string
+  cycleDays: number
+  nextDueDate: string
+  ownerId: number | null
+}
+
+export interface PmPlanQuery {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  status?: PmPlanStatusValue | ''
+  equipmentId?: number | null
+}
+
+export interface PmGenerateResult {
+  workOrderId: number
+  orderNo: string
+  status: string
+  statusLabel: string
+  assigneeId: number | null
+  assigneeName: string | null
+  nextDueDate: string
+}
+
+export interface PmGenerationLog {
+  id: number
+  planId: number
+  planName: string
+  equipmentName: string | null
+  dueDate: string
+  workOrderId: number | null
+  workOrderNo: string | null
+  result: string
+  resultLabel: string
+  reason: string | null
+  createdAt: string
+}
+
+export interface PmGenerationLogQuery {
+  pageNum: number
+  pageSize: number
+  planId?: number | null
+  result?: string
+  keyword?: string
+}
+
+export interface EquipmentHistoryItem {
+  id: number
+  orderNo: string
+  orderType: 'FAULT' | 'PM'
+  orderTypeLabel: string
+  status: string
+  statusLabel: string
+  priority: string
+  priorityLabel: string
+  assigneeId: number | null
+  assigneeName: string | null
+  faultDesc: string | null
+  createdAt: string
+  acceptedAt: string | null
+  completedAt: string | null
+  closedAt: string | null
+  cancelledAt: string | null
+  workHours: number | null
+  downtimeMinutes: number | null
+  faultCause: string | null
+  repairAction: string | null
+  shortageFlag: boolean
+  overdue: boolean
 }

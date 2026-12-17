@@ -97,12 +97,81 @@
                 <el-descriptions-item label="提交时间">{{ formatDateTime(detail.activeOrder.createdAt) }}</el-descriptions-item>
                 <el-descriptions-item label="故障描述">{{ detail.activeOrder.faultDesc }}</el-descriptions-item>
               </el-descriptions>
-              <p class="muted-tip">工单详情与流转操作将在 M2 接入。</p>
+              <div class="active-order-actions">
+                <el-button
+                  v-if="auth.role !== 'TECHNICIAN'"
+                  link
+                  type="primary"
+                  @click="router.push(`/workorder/${detail.activeOrder.id}`)"
+                >
+                  查看工单详情
+                </el-button>
+                <span v-else class="muted-tip">技术员请到「我的工单」处理该工单。</span>
+              </div>
             </template>
             <el-empty v-else description="当前无活动工单" :image-size="70" />
           </el-card>
         </el-col>
       </el-row>
+
+      <!-- T65 设备维修历史时间线（全部历史工单：故障 + PM，含终态） -->
+      <el-card v-loading="historyLoading" shadow="never" class="history-card">
+        <template #header>
+          <div class="section-header">
+            <span class="section-title">维修历史</span>
+            <el-tag size="small" type="info">共 {{ history.length }} 条</el-tag>
+          </div>
+        </template>
+        <div class="history-body">
+          <el-timeline v-if="history.length">
+            <el-timeline-item
+              v-for="item in history"
+              :key="item.id"
+              :timestamp="formatDateTime(item.createdAt)"
+              :type="historyTimelineType(item.status)"
+              placement="top"
+            >
+              <div class="history-item">
+                <div class="history-head">
+                  <el-link
+                    v-if="canOpenOrder(item)"
+                    type="primary"
+                    :underline="false"
+                    class="history-no"
+                    @click="router.push(`/workorder/${item.id}`)"
+                  >
+                    {{ item.orderNo }}
+                  </el-link>
+                  <span v-else class="history-no">{{ item.orderNo }}</span>
+                  <el-tag
+                    size="small"
+                    :type="item.orderType === 'PM' ? 'warning' : 'primary'"
+                    effect="plain"
+                  >
+                    {{ item.orderTypeLabel }}
+                  </el-tag>
+                  <el-tag size="small" :type="historyStatusTagType(item.status)">{{ item.statusLabel }}</el-tag>
+                  <el-tag v-if="item.overdue" size="small" type="danger" effect="dark">超时</el-tag>
+                  <el-tag v-if="item.shortageFlag" size="small" type="warning">缺件</el-tag>
+                </div>
+                <div class="history-desc">
+                  {{ item.faultDesc || (item.orderType === 'PM' ? '预防性维护计划' : '—') }}
+                </div>
+                <div class="history-meta">
+                  <span>技术员：{{ item.assigneeName || '未派工' }}</span>
+                  <span v-if="item.workHours != null">工时：{{ item.workHours }} 小时</span>
+                  <span v-if="item.downtimeMinutes != null">停机：{{ item.downtimeMinutes }} 分钟</span>
+                  <span v-if="item.acceptedAt">接单：{{ formatDateTime(item.acceptedAt) }}</span>
+                  <span v-if="item.closedAt">关闭：{{ formatDateTime(item.closedAt) }}</span>
+                  <span v-if="item.cancelledAt">取消：{{ formatDateTime(item.cancelledAt) }}</span>
+                </div>
+                <div v-if="item.repairAction" class="history-action">处理措施：{{ item.repairAction }}</div>
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+          <el-empty v-else-if="!historyLoading" description="该设备暂无历史工单" :image-size="70" />
+        </div>
+      </el-card>
     </template>
 
     <el-card v-else-if="!loading" shadow="never">
@@ -148,10 +217,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, Edit } from '@element-plus/icons-vue'
-import { changeEquipmentStatus, getEquipment } from '@/api/equipment'
+import { changeEquipmentStatus, fetchEquipmentHistory, getEquipment } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
 import EquipmentFormDialog from '@/views/equipment/EquipmentFormDialog.vue'
-import type { Equipment, EquipmentStatusValue } from '@/types'
+import type { Equipment, EquipmentHistoryItem, EquipmentStatusValue } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -160,6 +229,8 @@ const auth = useAuthStore()
 const loading = ref(false)
 const detail = ref<Equipment | null>(null)
 const editVisible = ref(false)
+const history = ref<EquipmentHistoryItem[]>([])
+const historyLoading = ref(false)
 
 const statusDialog = reactive({
   visible: false,
@@ -253,11 +324,64 @@ async function loadDetail() {
   loading.value = true
   try {
     detail.value = await getEquipment(equipmentId.value)
+    loadHistory()
   } catch {
     detail.value = null
+    history.value = []
   } finally {
     loading.value = false
   }
+}
+
+async function loadHistory() {
+  historyLoading.value = true
+  try {
+    history.value = await fetchEquipmentHistory(equipmentId.value)
+  } catch {
+    history.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+function historyTimelineType(status: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
+  switch (status) {
+    case 'CLOSED':
+      return 'success'
+    case 'CANCELLED':
+      return 'info'
+    case 'WAITING_CONFIRM':
+      return 'warning'
+    default:
+      return 'primary'
+  }
+}
+
+function historyStatusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
+  switch (status) {
+    case 'PENDING':
+      return 'info'
+    case 'ASSIGNED':
+      return 'primary'
+    case 'IN_PROGRESS':
+      return 'warning'
+    case 'WAITING_CONFIRM':
+      return 'primary'
+    case 'CLOSED':
+      return 'success'
+    case 'CANCELLED':
+      return 'info'
+    default:
+      return 'primary'
+  }
+}
+
+/** 历史工单是否可跳转详情：管理员/设备管理员/本车间操作员均可；技术员仅本人指派的工单 */
+function canOpenOrder(item: EquipmentHistoryItem): boolean {
+  if (auth.role === 'TECHNICIAN') {
+    return item.assigneeId === auth.user?.id
+  }
+  return auth.role === 'ADMIN' || auth.role === 'EQUIP_MANAGER' || auth.role === 'OPERATOR'
 }
 
 function onEdited(saved: Equipment) {
@@ -361,5 +485,60 @@ onMounted(loadDetail)
   margin: 0 0 14px;
   color: #606266;
   line-height: 1.7;
+}
+
+.active-order-actions {
+  margin-top: 10px;
+}
+
+.active-order-actions .muted-tip {
+  margin: 0;
+}
+
+.history-card {
+  margin-top: 12px;
+}
+
+.history-body {
+  min-height: 80px;
+}
+
+.history-item {
+  padding-bottom: 4px;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.history-no {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.history-desc {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #303133;
+  line-height: 1.6;
+}
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.history-action {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #606266;
+  line-height: 1.6;
 }
 </style>

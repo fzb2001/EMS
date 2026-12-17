@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @MapperScan({"com.ems.system.mapper", "com.ems.equipment.mapper",
         "com.ems.schedule.mapper", "com.ems.spare.mapper", "com.ems.repair.mapper",
-        "com.ems.stat.mapper"})
+        "com.ems.stat.mapper", "com.ems.pm.mapper"})
 public class EmsApplication {
 
     public static void main(String[] args) {

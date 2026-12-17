@@ -45,6 +45,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ]
   },
   { title: '值班排班', path: '/schedule', icon: 'Calendar', roles: MANAGER_AND_ADMIN },
+  { title: '预防性维护', path: '/pm/plans', icon: 'Timer', roles: MANAGER_AND_ADMIN },
   { title: '备件台账', path: '/spare/parts', icon: 'Box', roles: [...MANAGER_AND_ADMIN, 'TECHNICIAN'] },
   {
     title: '领用记录',

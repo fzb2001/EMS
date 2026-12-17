@@ -30,6 +30,7 @@ describe('filterMenusByRole', () => {
         '报修单',
         '补充报修',
         '值班排班',
+        '预防性维护',
         '备件台账',
         '领用记录',
         '库存流水',
@@ -58,6 +59,7 @@ describe('filterMenusByRole', () => {
         '报修单',
         '补充报修',
         '值班排班',
+        '预防性维护',
         '统计报表',
         '备件台账'
       ])
@@ -81,6 +83,7 @@ describe('filterMenusByRole', () => {
     ])
     const equipment = menus.find((item) => item.title === '设备台账')
     expect(equipment?.children?.map((child) => child.path)).toEqual(['/equipment/list'])
+    expect(titles(menus)).not.toContain('预防性维护')
   })
 
   it('OPERATOR（含主管）可见工作台/设备台账(设备管理)/工单管理(工单查询/报修单/补充报修)', () => {
@@ -109,9 +112,9 @@ describe('collectMenuRoutes', () => {
   it('提取全部页面路由且不包含仅分组的管理目录', () => {
     const routes = collectMenuRoutes()
     const paths = routes.map((route) => route.path)
-    expect(routes).toHaveLength(16)
+    expect(routes).toHaveLength(17)
     expect(paths).not.toContain('/system')
-    expect(paths).toEqual(expect.arrayContaining(['/dashboard', '/equipment/location', '/system/users']))
+    expect(paths).toEqual(expect.arrayContaining(['/dashboard', '/equipment/location', '/system/users', '/pm/plans']))
   })
 
   it('路由权限与菜单权限同源', () => {
@@ -119,6 +122,8 @@ describe('collectMenuRoutes', () => {
     expect(usersRoute?.roles).toEqual(['ADMIN'])
     const equipmentRoute = collectMenuRoutes().find((route) => route.path === '/equipment/list')
     expect(equipmentRoute?.roles).toEqual(['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR'])
+    const pmRoute = collectMenuRoutes().find((route) => route.path === '/pm/plans')
+    expect(pmRoute?.roles).toEqual(['EQUIP_MANAGER', 'ADMIN'])
   })
 })
 
@@ -130,6 +135,7 @@ describe('resolveBreadcrumb', () => {
     expect(resolveBreadcrumb('/workorder/list')).toEqual(['工单管理', '工单查询'])
     expect(resolveBreadcrumb('/repair/list')).toEqual(['工单管理', '报修单'])
     expect(resolveBreadcrumb('/supplement/list')).toEqual(['工单管理', '补充报修'])
+    expect(resolveBreadcrumb('/pm/plans')).toEqual(['预防性维护'])
     expect(resolveBreadcrumb('/not-exist')).toEqual([])
   })
 })

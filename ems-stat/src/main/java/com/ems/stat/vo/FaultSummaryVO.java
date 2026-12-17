@@ -9,5 +9,8 @@ public record FaultSummaryVO(
         long totalDowntimeMinutes,
         BigDecimal mtbfHours,
         BigDecimal mttrHours,
-        BigDecimal responseHours) {
+        BigDecimal responseHours,
+        long urgentOrderCount,
+        long timelyOrderCount,
+        BigDecimal timelyRate) {
 }

@@ -66,6 +66,10 @@
               </el-descriptions-item>
             </el-descriptions>
 
+            <template v-if="!detail.request && detail.orderType === 'PM'">
+              <el-divider content-position="left">预防性维护</el-divider>
+              <p class="muted pm-tip">本工单由 PM 计划到期自动生成，无报修单信息；确认人仅限设备管理员。</p>
+            </template>
             <template v-if="detail.request">
               <el-divider content-position="left">报修信息</el-divider>
               <el-descriptions :column="2" border>
@@ -528,11 +532,16 @@ const canUseParts = computed(
     (detail.value?.status === 'IN_PROGRESS' || detail.value?.status === 'WAITING_CONFIRM')
 )
 const canShortage = computed(() => canUseParts.value)
-const canConfirm = computed(
-  () =>
-    (isManager.value || isSupervisorOfDept.value) &&
-    detail.value?.status === 'WAITING_CONFIRM'
-)
+const canConfirm = computed(() => {
+  if (detail.value?.status !== 'WAITING_CONFIRM') {
+    return false
+  }
+  // PM 工单仅设备管理员可确认/驳回；生产主管仅可确认本车间故障工单
+  if (isManager.value) {
+    return true
+  }
+  return detail.value.orderType === 'FAULT' && isSupervisorOfDept.value
+})
 const canChangePriority = computed(() => {
   const status = detail.value?.status
   return (

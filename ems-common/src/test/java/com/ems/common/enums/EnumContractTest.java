@@ -78,6 +78,7 @@ class EnumContractTest {
         return Arrays.asList(
                 Role.class, EquipmentStatus.class, OrderType.class, WorkOrderStatus.class,
                 Priority.class, RequestStatus.class, SupplementStatus.class,
-                StockChangeType.class, PmPlanStatus.class, WorkOrderAction.class, MessageType.class);
+                StockChangeType.class, PmPlanStatus.class, PmGenResult.class, WorkOrderAction.class,
+                MessageType.class);
     }
 }

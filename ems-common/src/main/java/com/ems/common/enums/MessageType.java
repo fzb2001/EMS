@@ -17,6 +17,7 @@ public enum MessageType implements LabeledEnum {
     SUPPLEMENT_TIMEOUT("补充报修超时未处理"),
     PM_ORDER_DISPATCHED("PM 工单已派工"),
     PM_SKIPPED("PM 因占用顺延"),
+    PM_OVERDUE("PM 计划逾期"),
     SHORTAGE_MARKED("缺件标记");
 
     private final String label;

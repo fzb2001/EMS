@@ -48,7 +48,7 @@ public class RepairActiveOrderProvider implements EquipmentActiveOrderProvider {
                 WorkOrderStatus.valueOf(order.getStatus()),
                 Priority.valueOf(order.getPriority()),
                 reporterName,
-                request == null ? null : request.getFaultDesc(),
+                request == null ? "预防性维护计划" : request.getFaultDesc(),
                 order.getCreatedAt(),
                 assigneeName));
     }

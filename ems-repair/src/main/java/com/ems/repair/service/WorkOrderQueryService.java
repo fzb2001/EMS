@@ -24,6 +24,7 @@ import com.ems.repair.mapper.RpSupplementMapper;
 import com.ems.repair.mapper.RpWorkOrderLogMapper;
 import com.ems.repair.mapper.RpWorkOrderMapper;
 import com.ems.repair.vo.EquipmentBriefVO;
+import com.ems.repair.vo.EquipmentHistoryVO;
 import com.ems.repair.vo.LogItemVO;
 import com.ems.repair.vo.RequestInfoVO;
 import com.ems.repair.vo.SupplementItemVO;
@@ -100,6 +101,45 @@ public class WorkOrderQueryService {
         LambdaQueryWrapper<RpWorkOrder> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(RpWorkOrder::getAssigneeId, user.getUserId());
         return doPage(query, wrapper, true);
+    }
+
+    /**
+     * T65 设备维修历史：返回该设备全部历史工单（故障 + PM，含全部状态），按创建时间倒序。
+     * 先通过设备服务校验设备存在与数据范围（操作员跨车间 403、不存在 404）。
+     */
+    public List<EquipmentHistoryVO> equipmentHistory(Long equipmentId, UserContext user) {
+        equipmentService.get(equipmentId, user);
+        List<RpWorkOrder> orders = workOrderMapper.selectList(new LambdaQueryWrapper<RpWorkOrder>()
+                .eq(RpWorkOrder::getEquipmentId, equipmentId)
+                .orderByDesc(RpWorkOrder::getCreatedAt)
+                .orderByDesc(RpWorkOrder::getId));
+        if (orders.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> requestIds = orders.stream().map(RpWorkOrder::getRequestId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> assigneeIds = orders.stream().map(RpWorkOrder::getAssigneeId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, RpRequest> requests = loadRequests(requestIds);
+        Map<Long, SysUser> assignees = loadUsers(assigneeIds);
+        LocalDateTime now = LocalDateTime.now();
+        List<EquipmentHistoryVO> result = new ArrayList<>();
+        for (RpWorkOrder order : orders) {
+            OrderType orderType = OrderType.valueOf(order.getOrderType());
+            WorkOrderStatus status = WorkOrderStatus.valueOf(order.getStatus());
+            Priority priority = Priority.valueOf(order.getPriority());
+            RpRequest request = order.getRequestId() == null ? null : requests.get(order.getRequestId());
+            SysUser assignee = order.getAssigneeId() == null ? null : assignees.get(order.getAssigneeId());
+            result.add(new EquipmentHistoryVO(order.getId(), order.getOrderNo(), orderType.name(),
+                    orderType.getLabel(), status.name(), status.getLabel(), priority.name(), priority.getLabel(),
+                    order.getAssigneeId(), assignee == null ? null : assignee.getRealName(),
+                    request == null ? null : request.getFaultDesc(), order.getCreatedAt(), order.getAcceptedAt(),
+                    order.getCompletedAt(), order.getClosedAt(), order.getCancelledAt(), order.getWorkHours(),
+                    order.getDowntimeMinutes(), order.getFaultCause(), order.getRepairAction(),
+                    Integer.valueOf(1).equals(order.getShortageFlag()),
+                    isOverdue(priority, status, order.getAssignedAt(), now)));
+        }
+        return result;
     }
 
     public WorkOrderDetailVO detail(Long id, UserContext user) {

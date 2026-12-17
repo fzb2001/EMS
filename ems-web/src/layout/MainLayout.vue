@@ -158,6 +158,7 @@ import {
   ShoppingCart,
   SwitchButton,
   Tickets,
+  Timer,
   User
 } from '@element-plus/icons-vue'
 import { filterMenusByRole, resolveBreadcrumb } from '@/config/menus'
@@ -201,7 +202,8 @@ const iconMap: Record<string, Component> = {
   User,
   OfficeBuilding,
   Collection,
-  Search
+  Search,
+  Timer
 }
 
 const menus = computed(() => filterMenusByRole(auth.role))

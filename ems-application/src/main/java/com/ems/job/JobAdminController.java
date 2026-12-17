@@ -3,6 +3,10 @@ package com.ems.job;
 import com.ems.common.enums.Role;
 import com.ems.common.security.RequireRole;
 import com.ems.common.web.Result;
+import com.ems.pm.service.PmOverdueSummaryService;
+import com.ems.pm.service.PmScanService;
+import com.ems.pm.vo.PmOverdueSummaryResult;
+import com.ems.pm.vo.PmScanSummary;
 import com.ems.repair.service.EquipmentConsistencyService;
 import com.ems.repair.service.ShortageSummaryService;
 import com.ems.repair.service.SupplementTimeoutScanner;
@@ -21,13 +25,19 @@ public class JobAdminController {
     private final SupplementTimeoutScanner supplementTimeoutScanner;
     private final EquipmentConsistencyService equipmentConsistencyService;
     private final ShortageSummaryService shortageSummaryService;
+    private final PmScanService pmScanService;
+    private final PmOverdueSummaryService pmOverdueSummaryService;
 
     public JobAdminController(SupplementTimeoutScanner supplementTimeoutScanner,
                               EquipmentConsistencyService equipmentConsistencyService,
-                              ShortageSummaryService shortageSummaryService) {
+                              ShortageSummaryService shortageSummaryService,
+                              PmScanService pmScanService,
+                              PmOverdueSummaryService pmOverdueSummaryService) {
         this.supplementTimeoutScanner = supplementTimeoutScanner;
         this.equipmentConsistencyService = equipmentConsistencyService;
         this.shortageSummaryService = shortageSummaryService;
+        this.pmScanService = pmScanService;
+        this.pmOverdueSummaryService = pmOverdueSummaryService;
     }
 
     @PostMapping("/supplement-timeout/run")
@@ -43,5 +53,15 @@ public class JobAdminController {
     @PostMapping("/shortage-summary/run")
     public Result<ShortageSummaryService.ShortageSummaryResult> runShortageSummary() {
         return Result.success(shortageSummaryService.summarizeYesterday());
+    }
+
+    @PostMapping("/pm-due-scan/run")
+    public Result<PmScanSummary> runPmDueScan() {
+        return Result.success(pmScanService.scanDuePlans());
+    }
+
+    @PostMapping("/pm-overdue-summary/run")
+    public Result<PmOverdueSummaryResult> runPmOverdueSummary() {
+        return Result.success(pmOverdueSummaryService.summarizeOverdue());
     }
 }

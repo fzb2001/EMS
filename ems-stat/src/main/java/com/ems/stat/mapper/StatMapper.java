@@ -3,6 +3,7 @@ package com.ems.stat.mapper;
 import com.ems.stat.mapper.row.EquipmentScopeRow;
 import com.ems.stat.mapper.row.FaultAggRow;
 import com.ems.stat.mapper.row.PartConsumptionRow;
+import com.ems.stat.mapper.row.TimelyRow;
 import com.ems.stat.mapper.row.WorkloadRow;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -148,4 +149,30 @@ public interface StatMapper {
                             @Param("endExclusive") LocalDateTime endExclusive,
                             @Param("deptId") Long deptId,
                             @Param("categoryId") Long categoryId);
+
+    /**
+     * 工单及时率（《开发文档》6.5）：分母为统计期内已关闭紧急工单数，
+     * 分子为其中 closed_at - assigned_at ≤ 2 小时 的工单数。
+     */
+    @Select("""
+            <script>
+            SELECT COUNT(*) AS urgentCount,
+                   COALESCE(SUM(CASE WHEN w.closed_at &lt;= DATE_ADD(w.assigned_at, INTERVAL 2 HOUR)
+                                     THEN 1 ELSE 0 END), 0) AS timelyCount
+            FROM rp_work_order w
+            LEFT JOIN eq_equipment e ON e.id = w.equipment_id
+            WHERE w.status = 'CLOSED'
+              AND w.priority = 'URGENT'
+              AND w.order_type = 'FAULT'
+              AND w.assigned_at IS NOT NULL
+              AND w.closed_at &gt;= #{start}
+              AND w.closed_at &lt; #{endExclusive}
+            <if test="deptId != null"> AND w.dept_id = #{deptId}</if>
+            <if test="categoryId != null"> AND e.category_id = #{categoryId}</if>
+            </script>
+            """)
+    TimelyRow selectTimelyCounts(@Param("start") LocalDateTime start,
+                                 @Param("endExclusive") LocalDateTime endExclusive,
+                                 @Param("deptId") Long deptId,
+                                 @Param("categoryId") Long categoryId);
 }

@@ -57,6 +57,18 @@ public final class StatCalculator {
         return new FaultMetrics(faultRate, downtimeMinutes, mtbf, mttr, response);
     }
 
+    /**
+     * 工单及时率 = 统计期内紧急已关闭工单中 closed_at - assigned_at ≤ 2 小时 的工单数 ÷ 统计期内已关闭紧急工单数。
+     * 分母为 0 返回 null（前端显示「—」）。
+     */
+    public static BigDecimal computeTimelyRate(long timelyCount, long urgentCount) {
+        if (urgentCount <= 0) {
+            return null;
+        }
+        return BigDecimal.valueOf(timelyCount).divide(BigDecimal.valueOf(urgentCount), RATE_SCALE,
+                RoundingMode.HALF_UP);
+    }
+
     public record FaultMetrics(BigDecimal faultRate, long downtimeMinutes,
                                BigDecimal mtbfHours, BigDecimal mttrHours, BigDecimal responseHours) {
     }

@@ -9,6 +9,7 @@ import com.ems.stat.mapper.StatMapper;
 import com.ems.stat.mapper.row.EquipmentScopeRow;
 import com.ems.stat.mapper.row.FaultAggRow;
 import com.ems.stat.mapper.row.PartConsumptionRow;
+import com.ems.stat.mapper.row.TimelyRow;
 import com.ems.stat.mapper.row.WorkloadRow;
 import com.ems.stat.vo.FaultReportVO;
 import com.ems.stat.vo.FaultRowVO;
@@ -85,7 +86,11 @@ public class StatService {
         }
         rows.sort(Comparator.comparingInt(FaultRowVO::faultCount).reversed()
                 .thenComparing(FaultRowVO::dimensionId, Comparator.nullsLast(Comparator.naturalOrder())));
-        FaultSummaryVO summary = toSummary(summaryAgg, range);
+        TimelyRow timelyRow = statMapper.selectTimelyCounts(range.startTime(), range.endExclusive(),
+                query.deptId(), query.categoryId());
+        long urgentCount = timelyRow == null ? 0L : nvl(timelyRow.getUrgentCount());
+        long timelyCount = timelyRow == null ? 0L : nvl(timelyRow.getTimelyCount());
+        FaultSummaryVO summary = toSummary(summaryAgg, range, urgentCount, timelyCount);
         return new FaultReportVO(summary, rows);
     }
 
@@ -139,7 +144,8 @@ public class StatService {
         return new OverviewVO(range.start(), range.end(), summary.equipmentCount(), summary.faultCount(),
                 summary.faultRate(), summary.totalDowntimeMinutes(), summary.mtbfHours(), summary.mttrHours(),
                 summary.responseHours(), totalWorkHours, parts.summary().totalAmount(),
-                parts.summary().shortageOrderCount());
+                parts.summary().shortageOrderCount(), summary.urgentOrderCount(), summary.timelyOrderCount(),
+                summary.timelyRate());
     }
 
     // ------------------------------------------------------------------
@@ -151,11 +157,12 @@ public class StatService {
                 m.downtimeMinutes(), m.mtbfHours(), m.mttrHours(), m.responseHours());
     }
 
-    private FaultSummaryVO toSummary(Agg agg, Range range) {
+    private FaultSummaryVO toSummary(Agg agg, Range range, long urgentCount, long timelyCount) {
         StatCalculator.FaultMetrics m = StatCalculator.compute(agg.faultCount, agg.equipmentCount,
                 agg.downtimeMinutes, agg.repairSeconds, agg.responseSeconds, range.periodHours());
         return new FaultSummaryVO((int) agg.faultCount, agg.equipmentCount, m.faultRate(),
-                m.downtimeMinutes(), m.mtbfHours(), m.mttrHours(), m.responseHours());
+                m.downtimeMinutes(), m.mtbfHours(), m.mttrHours(), m.responseHours(), urgentCount, timelyCount,
+                StatCalculator.computeTimelyRate(timelyCount, urgentCount));
     }
 
     private Range resolve(StatQuery query) {

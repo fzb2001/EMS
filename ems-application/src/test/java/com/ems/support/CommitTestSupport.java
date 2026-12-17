@@ -222,6 +222,9 @@ public abstract class CommitTestSupport {
         if (!equipmentIds.isEmpty()) {
             String in = placeholders(equipmentIds);
             Object[] args = equipmentIds.toArray();
+            jdbcTemplate.update("DELETE FROM pm_generation_log WHERE plan_id IN "
+                    + "(SELECT id FROM pm_plan WHERE equipment_id IN (" + in + "))", args);
+            jdbcTemplate.update("DELETE FROM pm_plan WHERE equipment_id IN (" + in + ")", args);
             jdbcTemplate.update("DELETE FROM rp_work_order_log WHERE work_order_id IN "
                     + "(SELECT id FROM rp_work_order WHERE equipment_id IN (" + in + "))", args);
             jdbcTemplate.update("DELETE FROM rp_equipment_lock WHERE equipment_id IN (" + in + ")", args);

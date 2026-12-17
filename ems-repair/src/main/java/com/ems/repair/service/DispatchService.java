@@ -2,6 +2,7 @@ package com.ems.repair.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ems.common.enums.MessageType;
+import com.ems.common.enums.OrderType;
 import com.ems.common.enums.WorkOrderAction;
 import com.ems.common.enums.WorkOrderStatus;
 import com.ems.common.web.BizException;
@@ -62,10 +63,15 @@ public class DispatchService {
         List<Long> candidates = scheduleService.enabledTechnicianIdsOn(dutyDate);
         EqEquipment equipment = equipmentMapper.selectById(order.getEquipmentId());
         String equipmentName = equipment == null ? "设备" : equipment.getName();
+        boolean pmOrder = OrderType.PM.name().equals(order.getOrderType());
 
         if (candidates.isEmpty()) {
             notifyService.sendToEquipManagersAfterCommit(MessageType.ORDER_PENDING_DISPATCH, "工单待人工调度",
-                    "设备 " + equipmentName + " 故障报修今日无值班人员，请尽快调度（" + order.getOrderNo() + "）",
+                    pmOrder
+                            ? "设备 " + equipmentName + " 预防性维护到期今日无值班人员，请尽快调度（"
+                            + order.getOrderNo() + "）"
+                            : "设备 " + equipmentName + " 故障报修今日无值班人员，请尽快调度（"
+                            + order.getOrderNo() + "）",
                     NotifyService.REF_WORK_ORDER, order.getId());
             return new DispatchOutcome(WorkOrderStatus.PENDING, null, null);
         }
@@ -120,9 +126,15 @@ public class DispatchService {
 
         SysUser assignee = userMapper.selectById(chosen);
         String assigneeName = assignee == null ? null : assignee.getRealName();
-        notifyService.sendAfterCommit(List.of(chosen), MessageType.ORDER_DISPATCHED, "新的派工单",
-                "设备 " + equipmentName + " 故障报修已派给您（" + order.getOrderNo() + "）",
-                NotifyService.REF_WORK_ORDER, order.getId());
+        if (pmOrder) {
+            notifyService.sendAfterCommit(List.of(chosen), MessageType.PM_ORDER_DISPATCHED, "PM 工单已派工",
+                    "设备 " + equipmentName + " 预防性维护到期（" + order.getOrderNo() + "）",
+                    NotifyService.REF_WORK_ORDER, order.getId());
+        } else {
+            notifyService.sendAfterCommit(List.of(chosen), MessageType.ORDER_DISPATCHED, "新的派工单",
+                    "设备 " + equipmentName + " 故障报修已派给您（" + order.getOrderNo() + "）",
+                    NotifyService.REF_WORK_ORDER, order.getId());
+        }
         return new DispatchOutcome(WorkOrderStatus.ASSIGNED, chosen, assigneeName);
     }
 

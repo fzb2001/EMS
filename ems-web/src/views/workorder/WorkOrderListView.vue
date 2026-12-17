@@ -89,7 +89,18 @@
                 {{ row.equipmentName || '—' }}
                 <span class="equipment-code">{{ row.equipmentCode || '' }}</span>
               </div>
-              <div class="fault-desc">{{ row.faultDesc || '—' }}</div>
+              <div class="fault-desc">
+              <el-tag
+                v-if="row.orderType === 'PM'"
+                size="small"
+                type="warning"
+                effect="plain"
+                class="pm-type-tag"
+              >
+                预防性维护
+              </el-tag>
+              {{ row.faultDesc || (row.orderType === 'PM' ? '' : '—') }}
+            </div>
             </div>
           </template>
         </el-table-column>
@@ -524,5 +535,9 @@ async function submitAssign() {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.pm-type-tag {
+  margin-right: 4px;
 }
 </style>

@@ -14,6 +14,7 @@ import com.ems.equipment.dto.EquipmentStatusRequest;
 import com.ems.equipment.entity.EqCategory;
 import com.ems.equipment.entity.EqEquipment;
 import com.ems.equipment.entity.EqLocation;
+import com.ems.equipment.event.EquipmentStatusChangedEvent;
 import com.ems.equipment.mapper.EqCategoryMapper;
 import com.ems.equipment.mapper.EqEquipmentMapper;
 import com.ems.equipment.mapper.EqLocationMapper;
@@ -26,6 +27,7 @@ import com.ems.equipment.vo.ScanVO;
 import com.ems.system.service.DepartmentService;
 import com.ems.system.vo.DepartmentVO;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -60,11 +62,13 @@ public class EquipmentService {
     private final NoGenerator noGenerator;
     private final QrCodeService qrCodeService;
     private final ObjectProvider<EquipmentActiveOrderProvider> activeOrderProviders;
+    private final ApplicationEventPublisher eventPublisher;
 
     public EquipmentService(EqEquipmentMapper equipmentMapper, EqLocationMapper locationMapper,
                             EqCategoryMapper categoryMapper, DepartmentService departmentService,
                             NoGenerator noGenerator, QrCodeService qrCodeService,
-                            ObjectProvider<EquipmentActiveOrderProvider> activeOrderProviders) {
+                            ObjectProvider<EquipmentActiveOrderProvider> activeOrderProviders,
+                            ApplicationEventPublisher eventPublisher) {
         this.equipmentMapper = equipmentMapper;
         this.locationMapper = locationMapper;
         this.categoryMapper = categoryMapper;
@@ -72,6 +76,7 @@ public class EquipmentService {
         this.noGenerator = noGenerator;
         this.qrCodeService = qrCodeService;
         this.activeOrderProviders = activeOrderProviders;
+        this.eventPublisher = eventPublisher;
     }
 
     public PageResult<EquipmentVO> page(UserContext user, int pageNum, int pageSize, String keyword,
@@ -238,6 +243,10 @@ public class EquipmentService {
             }
             case MAINTENANCE -> throw BizException.badRequest("设备状态由工单事件驱动，不可手动设置为维修中");
             default -> throw BizException.badRequest("不支持的目标状态");
+        }
+        EquipmentStatus newStatus = EquipmentStatus.valueOf(equipmentMapper.selectById(id).getStatus());
+        if (newStatus != current) {
+            eventPublisher.publishEvent(new EquipmentStatusChangedEvent(id, current, newStatus));
         }
         return detail(id);
     }

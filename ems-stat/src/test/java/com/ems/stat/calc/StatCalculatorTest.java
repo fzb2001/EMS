@@ -68,4 +68,12 @@ class StatCalculatorTest {
         assertThat(m.responseHours()).isEqualByComparingTo("0.8");
         assertThat(m.faultRate()).isEqualByComparingTo("1.0");
     }
+
+    @Test
+    void timelyRate_dividesOnTimeUrgentClosedByAllUrgentClosed_andNullWhenDenominatorZero() {
+        assertThat(StatCalculator.computeTimelyRate(1, 2)).isEqualByComparingTo("0.50");
+        assertThat(StatCalculator.computeTimelyRate(2, 3)).isEqualByComparingTo("0.67");
+        assertThat(StatCalculator.computeTimelyRate(0, 5)).isEqualByComparingTo("0.00");
+        assertThat(StatCalculator.computeTimelyRate(0, 0)).isNull();
+    }
 }

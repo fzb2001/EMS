@@ -5,9 +5,12 @@
         <div class="card-header">
           <div>
             <span class="card-title">统计报表</span>
-            <span class="card-sub">按统计期内已关闭故障工单实时聚合；除零指标显示「—」</span>
+            <span class="card-sub">按统计期内已关闭故障工单实时聚合；除零指标显示「—」；可导出 Excel</span>
           </div>
-          <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
+          <div class="header-actions">
+            <el-button :icon="Download" :loading="exporting" @click="onExport">导出 Excel</el-button>
+            <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
+          </div>
         </div>
       </template>
 
@@ -90,6 +93,14 @@
             <span class="unit">小时</span>
           </div>
           <div class="summary-hint">平均接单等待时长</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">工单及时率</div>
+          <div class="summary-value">{{ formatRate(overview?.timelyRate) }}</div>
+          <div class="summary-hint">
+            紧急已关闭 {{ overview?.urgentOrderCount ?? '—' }} 单，2 小时内关闭
+            {{ overview?.timelyOrderCount ?? '—' }} 单
+          </div>
         </div>
       </div>
 
@@ -187,9 +198,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Refresh, Search } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Download, Refresh, Search } from '@element-plus/icons-vue'
 import { fetchCategoryTree } from '@/api/equipment'
 import {
+  exportStatReport,
   fetchFaultReport,
   fetchPartsReport,
   fetchStatOverview,
@@ -206,7 +219,7 @@ import type {
   StatQueryParams,
   WorkloadRow
 } from '@/types'
-import { defaultStatRange, formatMoney, formatNullable, formatRate } from '@/utils/stat'
+import { defaultStatRange, formatLocalDate, formatMoney, formatNullable, formatRate } from '@/utils/stat'
 
 type TabName = 'fault' | 'workload' | 'parts'
 
@@ -230,6 +243,7 @@ const workloadRows = ref<WorkloadRow[]>([])
 const workloadLoading = ref(false)
 const partsReport = ref<PartsReport | null>(null)
 const partsLoading = ref(false)
+const exporting = ref(false)
 
 const partsRows = computed(() => partsReport.value?.rows ?? [])
 
@@ -318,6 +332,29 @@ function onTabChange() {
   loadTab()
 }
 
+async function onExport() {
+  exporting.value = true
+  try {
+    const blob = await exportStatReport(activeTab.value, {
+      ...queryParams(),
+      dimension: filters.dimension
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `stat-${activeTab.value}-${formatLocalDate(new Date())}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('报表已导出')
+  } catch {
+    // 错误提示由拦截器处理
+  } finally {
+    exporting.value = false
+  }
+}
+
 function flattenCategories(nodes: CategoryNode[]): { id: number; name: string }[] {
   const list: { id: number; name: string }[] = []
   for (const node of nodes) {
@@ -368,13 +405,19 @@ onMounted(() => {
   font-weight: 400;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .filter-form {
   margin-bottom: 8px;
 }
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }

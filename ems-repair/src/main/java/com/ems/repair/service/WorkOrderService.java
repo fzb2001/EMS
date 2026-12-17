@@ -26,9 +26,11 @@ import com.ems.repair.mapper.RpEquipmentLockMapper;
 import com.ems.repair.mapper.RpRequestMapper;
 import com.ems.repair.mapper.RpSupplementMapper;
 import com.ems.repair.mapper.RpWorkOrderMapper;
+import com.ems.repair.spi.PmOrderCallback;
 import com.ems.repair.vo.WorkOrderBriefVO;
 import com.ems.system.entity.SysUser;
 import com.ems.system.mapper.SysUserMapper;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -57,12 +59,14 @@ public class WorkOrderService {
     private final WorkOrderStateService stateService;
     private final NotifyService notifyService;
     private final WorkOrderLogService logWriter;
+    private final ObjectProvider<PmOrderCallback> pmOrderCallback;
 
     public WorkOrderService(RpWorkOrderMapper workOrderMapper, RpRequestMapper requestMapper,
                             RpEquipmentLockMapper lockMapper, RpSupplementMapper supplementMapper,
                             SysUserMapper userMapper, EqEquipmentMapper equipmentMapper,
                             EquipmentStatusService equipmentStatusService, WorkOrderStateService stateService,
-                            NotifyService notifyService, WorkOrderLogService logWriter) {
+                            NotifyService notifyService, WorkOrderLogService logWriter,
+                            ObjectProvider<PmOrderCallback> pmOrderCallback) {
         this.workOrderMapper = workOrderMapper;
         this.requestMapper = requestMapper;
         this.lockMapper = lockMapper;
@@ -73,6 +77,7 @@ public class WorkOrderService {
         this.stateService = stateService;
         this.notifyService = notifyService;
         this.logWriter = logWriter;
+        this.pmOrderCallback = pmOrderCallback;
     }
 
     @Transactional
@@ -180,11 +185,17 @@ public class WorkOrderService {
                         .set(RpWorkOrder::getRecoveryTime, finalRecoveryTime)
                         .set(RpWorkOrder::getDowntimeMinutes, finalDowntimeMinutes));
 
-        // 确认人：本车间主管 + 全体设备管理员
+        // 确认人：故障工单为本车间主管 + 全体设备管理员；PM 工单仅设备管理员（生产主管无权确认 PM 工单）
         String equipmentName = equipmentNameOf(order.getEquipmentId());
-        notifyService.sendToEquipManagersAndSupervisorsAfterCommit(order.getDeptId(), MessageType.ORDER_WAIT_CONFIRM,
-                "工单待确认", "设备 " + equipmentName + " 维修完成，待您确认（" + order.getOrderNo() + "）",
-                NotifyService.REF_WORK_ORDER, order.getId());
+        if (OrderType.PM.name().equals(order.getOrderType())) {
+            notifyService.sendToEquipManagersAfterCommit(MessageType.ORDER_WAIT_CONFIRM, "PM 工单待确认",
+                    "设备 " + equipmentName + " 预防性维护完成，待您确认（" + order.getOrderNo() + "）",
+                    NotifyService.REF_WORK_ORDER, order.getId());
+        } else {
+            notifyService.sendToEquipManagersAndSupervisorsAfterCommit(order.getDeptId(), MessageType.ORDER_WAIT_CONFIRM,
+                    "工单待确认", "设备 " + equipmentName + " 维修完成，待您确认（" + order.getOrderNo() + "）",
+                    NotifyService.REF_WORK_ORDER, order.getId());
+        }
         return brief(order);
     }
 
@@ -208,6 +219,7 @@ public class WorkOrderService {
                 .eq(RpEquipmentLock::getWorkOrderId, order.getId()));
         releaseLockAndRestore(order, true);
         invalidatePendingSupplements(order, equipmentName, "原工单已关闭");
+        notifyPmPlanFinished(order);
 
         RpRequest rpRequest = findRequest(order.getRequestId());
         if (rpRequest != null && rpRequest.getReporterId() != null) {
@@ -399,6 +411,7 @@ public class WorkOrderService {
                     .set(EqEquipment::getStatus, "MAINTENANCE"));
         }
         invalidatePendingSupplements(order, equipmentName, "原工单已取消");
+        notifyPmPlanFinished(order);
 
         if (request != null && request.getReporterId() != null
                 && !Objects.equals(request.getReporterId(), user.getUserId())) {
@@ -407,6 +420,16 @@ public class WorkOrderService {
                     NotifyService.REF_WORK_ORDER, order.getId());
         }
         return brief(order);
+    }
+
+    /** PM 工单进入终态（关闭/取消）后回调 PM 模块清除计划逾期标记（6.12.2 / 6.12.6） */
+    private void notifyPmPlanFinished(RpWorkOrder order) {
+        if (OrderType.PM.name().equals(order.getOrderType()) && order.getPmPlanId() != null) {
+            PmOrderCallback callback = pmOrderCallback.getIfAvailable();
+            if (callback != null) {
+                callback.onPmOrderFinished(order.getPmPlanId());
+            }
+        }
     }
 
     /** 删除设备锁；设备恢复时清除人工保持维修标记并重算（recalc 统一收口 I2'） */

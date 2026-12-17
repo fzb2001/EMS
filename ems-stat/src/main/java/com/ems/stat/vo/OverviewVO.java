@@ -15,5 +15,8 @@ public record OverviewVO(
         BigDecimal responseHours,
         BigDecimal totalWorkHours,
         BigDecimal totalPartsAmount,
-        int shortageOrderCount) {
+        int shortageOrderCount,
+        long urgentOrderCount,
+        long timelyOrderCount,
+        BigDecimal timelyRate) {
 }
