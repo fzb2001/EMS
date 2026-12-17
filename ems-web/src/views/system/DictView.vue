@@ -1,5 +1,7 @@
 <template>
   <div class="page-container">
+    <PageHeader title="数据字典" description="维护可配置的业务字典项" />
+
     <el-row :gutter="16">
       <el-col :span="6">
         <el-card shadow="never" class="type-card">
@@ -52,9 +54,7 @@
             <el-table-column prop="sortOrder" label="排序" width="70" align="center" />
             <el-table-column label="状态" width="80" align="center">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">
-                  {{ row.status === 1 ? '启用' : '停用' }}
-                </el-tag>
+                <StatusTag :tone="row.status === 1 ? 'success' : 'neutral'" :value="row.status === 1 ? '启用' : '停用'" />
               </template>
             </el-table-column>
             <el-table-column prop="remark" label="备注" min-width="140">
@@ -121,6 +121,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { createDict, deleteDict, pageDicts, updateDict } from '@/api/system'
@@ -336,12 +338,12 @@ onMounted(async () => {
 }
 
 .type-item:hover {
-  background-color: #f5f7fa;
+  background-color: var(--ems-surface-hover);
 }
 
 .type-item.active {
-  background-color: #ecf5ff;
-  color: #409eff;
+  background-color: var(--ems-primary-soft);
+  color: var(--ems-primary);
 }
 
 .type-name {
@@ -351,7 +353,7 @@ onMounted(async () => {
 
 .type-code {
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .pagination {

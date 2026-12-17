@@ -1,12 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="placeholder-header">
-          <span class="placeholder-title">{{ pageTitle }}</span>
-          <el-tag size="small" type="info">里程碑占位页</el-tag>
-        </div>
-      </template>
+    <PageHeader :title="pageTitle" description="该模块的路由与角色可见性已生效，页面内容按里程碑逐步接入">
+      <el-tag size="small" type="info" effect="plain">里程碑占位页</el-tag>
+    </PageHeader>
+
+    <el-card shadow="never" class="placeholder-card">
       <el-empty :description="`「${pageTitle}」业务功能将在后续里程碑接入`" :image-size="110">
         <template #extra>
           <el-button type="primary" plain @click="router.push('/dashboard')">返回工作台</el-button>
@@ -25,6 +23,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PageHeader from '@/components/PageHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,14 +32,7 @@ const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.m
 </script>
 
 <style scoped>
-.placeholder-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.placeholder-title {
-  font-size: 16px;
-  font-weight: 600;
+.placeholder-card {
+  min-height: 320px;
 }
 </style>

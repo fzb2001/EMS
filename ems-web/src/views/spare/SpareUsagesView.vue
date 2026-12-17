@@ -1,18 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">领用记录</span>
-            <span class="card-sub">
-              {{ isTechnician ? '仅显示本人领用的备件记录' : '全厂备件领用记录' }}
-            </span>
-          </div>
-          <el-button :icon="Refresh" @click="loadData">刷新</el-button>
-        </div>
-      </template>
+    <PageHeader title="领用记录" :description="isTechnician ? '仅显示本人领用的备件记录' : '全厂备件领用记录'">
+      <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" class="filter-form" @submit.prevent>
         <el-form-item label="备件">
           <el-select v-model="filters.partId" placeholder="全部" clearable filterable style="width: 200px">
@@ -93,6 +85,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { useRouter } from 'vue-router'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import { pageParts, pageSpareUsages } from '@/api/spare'
@@ -189,7 +182,7 @@ onMounted(() => {
 .card-sub {
   margin-left: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-weight: 400;
 }
 
@@ -204,7 +197,7 @@ onMounted(() => {
 }
 
 .muted {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 </style>

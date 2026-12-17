@@ -1,43 +1,73 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">位置管理</span>
-            <span class="card-sub">三级位置：厂区 → 车间 → 产线；设备只能挂在产线节点下</span>
-          </div>
-          <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreateRoot">新增厂区</el-button>
-        </div>
-      </template>
+    <PageHeader
+      title="位置管理"
+      description="三级位置：厂区 → 车间 → 产线；设备只能挂在产线节点下"
+    >
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreateRoot">新增厂区</el-button>
+    </PageHeader>
 
-      <el-alert
-        v-if="!canManage"
-        class="readonly-tip"
-        type="info"
-        :closable="false"
-        show-icon
-        title="管理员为只读视图，位置树维护由设备管理员操作。"
-      />
+    <el-alert
+      v-if="!canManage"
+      class="readonly-tip"
+      type="info"
+      :closable="false"
+      show-icon
+      title="管理员为只读视图，位置树维护由设备管理员操作。"
+    />
 
+    <div class="tree-toolbar">
+      <div class="level-legend">
+        <span class="level-legend__item">
+          <span class="level-legend__icon level-legend__icon--l1"><el-icon :size="13"><OfficeBuilding /></el-icon></span>
+          厂区
+        </span>
+        <span class="level-legend__item">
+          <span class="level-legend__icon level-legend__icon--l2"><el-icon :size="13"><HomeFilled /></el-icon></span>
+          车间
+        </span>
+        <span class="level-legend__item">
+          <span class="level-legend__icon level-legend__icon--l3"><el-icon :size="13"><Connection /></el-icon></span>
+          产线
+        </span>
+      </div>
+      <div class="tree-toolbar__actions">
+        <el-button link type="primary" size="small" @click="setAllExpanded(true)">展开全部</el-button>
+        <el-button link type="primary" size="small" @click="setAllExpanded(false)">收起全部</el-button>
+      </div>
+    </div>
+
+    <el-card shadow="never" class="tree-card">
       <div v-loading="loading" class="tree-wrap">
         <el-tree
           v-if="tree.length > 0"
+          ref="treeRef"
           :data="tree"
           node-key="id"
           default-expand-all
           :expand-on-click-node="false"
+          :indent="14"
           :props="{ label: 'name', children: 'children' }"
+          class="location-tree"
         >
           <template #default="{ data }">
-            <div class="tree-node">
-              <span class="node-name">{{ data.name }}</span>
-              <el-tag size="small" type="info" effect="plain">{{ data.code }}</el-tag>
-              <el-tag size="small" :type="levelTagType(data.level)">{{ levelLabel(data.level) }}</el-tag>
-              <span v-if="data.children && data.children.length" class="node-count">
+            <div class="loc-node">
+              <span class="loc-node__icon" :class="`loc-node__icon--l${data.level}`">
+                <el-icon :size="14">
+                  <OfficeBuilding v-if="data.level === 1" />
+                  <HomeFilled v-else-if="data.level === 2" />
+                  <Connection v-else />
+                </el-icon>
+              </span>
+              <span class="loc-node__name">{{ data.name }}</span>
+              <span class="loc-node__code ems-mono">{{ data.code }}</span>
+              <span class="loc-node__level" :class="`loc-node__level--l${data.level}`">
+                {{ levelLabel(data.level) }}
+              </span>
+              <span v-if="data.children && data.children.length" class="loc-node__count">
                 {{ data.children.length }} 个下级
               </span>
-              <span class="node-actions" v-if="canManage">
+              <span v-if="canManage" class="loc-node__actions">
                 <el-button v-if="data.level < 3" link type="primary" size="small" @click.stop="openCreateChild(data as LocationNode)">
                   新增下级
                 </el-button>
@@ -80,7 +110,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Connection, HomeFilled, OfficeBuilding, Plus } from '@element-plus/icons-vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { createLocation, deleteLocation, fetchLocationTree, updateLocation } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
 import type { LocationNode, LocationPayload } from '@/types'
@@ -90,6 +121,7 @@ const canManage = computed(() => auth.user?.role === 'EQUIP_MANAGER')
 
 const loading = ref(false)
 const tree = ref<LocationNode[]>([])
+const treeRef = ref<{ store?: { nodesMap?: Record<string, { expanded: boolean }> } }>()
 const dialogVisible = ref(false)
 const submitting = ref(false)
 const formRef = ref<FormInstance>()
@@ -114,10 +146,14 @@ function levelLabel(level: number): string {
   return LEVEL_LABELS[level] ?? `L${level}`
 }
 
-function levelTagType(level: number): 'primary' | 'success' | 'warning' | 'info' {
-  if (level === 1) return 'primary'
-  if (level === 2) return 'success'
-  return 'warning'
+function setAllExpanded(expanded: boolean) {
+  const nodesMap = treeRef.value?.store?.nodesMap
+  if (!nodesMap) {
+    return
+  }
+  Object.values(nodesMap).forEach((node) => {
+    node.expanded = expanded
+  })
 }
 
 async function loadTree() {
@@ -224,54 +260,192 @@ onMounted(loadTree)
 </script>
 
 <style scoped>
-.card-header {
+.readonly-tip {
+  margin-bottom: var(--ems-space-4);
+}
+
+.tree-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ems-space-4);
+  margin-bottom: var(--ems-space-4);
+  padding: var(--ems-space-3) var(--ems-space-5);
+  background-color: var(--ems-surface);
+  border: 1px solid var(--ems-border);
+  border-radius: var(--ems-radius-md);
+  box-shadow: var(--ems-shadow-card);
 }
 
-.card-title {
-  font-size: 16px;
-  font-weight: 600;
+.level-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--ems-space-6);
 }
 
-.card-sub {
-  margin-left: 12px;
-  font-size: 12px;
-  color: #909399;
-  font-weight: 400;
+.level-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ems-space-2);
+  font-size: var(--ems-text-sm);
+  color: var(--ems-text-secondary);
 }
 
-.readonly-tip {
-  margin-bottom: 12px;
+.level-legend__icon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ems-radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.level-legend__icon--l1 {
+  background-color: var(--ems-primary-soft);
+  color: var(--ems-primary);
+}
+
+.level-legend__icon--l2 {
+  background-color: var(--ems-success-soft);
+  color: var(--ems-success);
+}
+
+.level-legend__icon--l3 {
+  background-color: var(--ems-warning-soft);
+  color: var(--ems-warning);
+}
+
+.tree-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ems-space-1);
+}
+
+.tree-card :deep(.el-card__body) {
+  padding: var(--ems-space-3) var(--ems-space-4);
 }
 
 .tree-wrap {
-  min-height: 240px;
+  min-height: 260px;
 }
 
-.tree-node {
+.location-tree :deep(.el-tree-node__content) {
+  height: 44px;
+  margin: 2px 0;
+  padding-right: var(--ems-space-3);
+  border: 1px solid transparent;
+}
+
+.location-tree :deep(.el-tree-node__content:hover) {
+  background-color: var(--ems-surface-hover);
+  border-color: var(--ems-border-light);
+}
+
+.location-tree :deep(.el-tree-node__children) {
+  margin-left: 18px;
+  border-left: 1px dashed var(--ems-border);
+}
+
+.loc-node {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ems-space-3);
   flex: 1;
-  padding-right: 8px;
+  min-width: 0;
+  padding-right: var(--ems-space-2);
 }
 
-.node-name {
-  font-size: 14px;
-  color: #303133;
+.loc-node__icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: var(--ems-radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.node-count {
-  font-size: 12px;
-  color: #a8abb2;
+.loc-node__icon--l1 {
+  background-color: var(--ems-primary-soft);
+  color: var(--ems-primary);
 }
 
-.node-actions {
-  margin-left: auto;
+.loc-node__icon--l2 {
+  background-color: var(--ems-success-soft);
+  color: var(--ems-success);
+}
+
+.loc-node__icon--l3 {
+  background-color: var(--ems-warning-soft);
+  color: var(--ems-warning);
+}
+
+.loc-node__name {
+  font-size: var(--ems-text-base);
+  font-weight: 600;
+  color: var(--ems-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loc-node__code {
+  padding: 1px 8px;
+  border-radius: var(--ems-radius-xs);
+  background-color: var(--ems-surface-alt);
+  border: 1px solid var(--ems-border-light);
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-secondary);
+  flex-shrink: 0;
+}
+
+.loc-node__level {
+  padding: 1px 8px;
+  border-radius: var(--ems-radius-pill);
+  font-size: var(--ems-text-xs);
+  font-weight: 500;
+  line-height: 18px;
+  flex-shrink: 0;
+}
+
+.loc-node__level--l1 {
+  color: var(--ems-primary);
+  background-color: var(--ems-primary-soft);
+}
+
+.loc-node__level--l2 {
+  color: var(--ems-success);
+  background-color: var(--ems-success-soft);
+}
+
+.loc-node__level--l3 {
+  color: var(--ems-warning);
+  background-color: var(--ems-warning-soft);
+}
+
+.loc-node__count {
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
+  flex-shrink: 0;
+}
+
+.loc-node__actions {
   display: flex;
   align-items: center;
+  gap: var(--ems-space-1);
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--ems-transition);
+}
+
+.location-tree :deep(.el-tree-node__content:hover .loc-node__actions) {
+  opacity: 1;
+}
+
+.loc-node__actions .el-button {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: var(--ems-text-xs);
 }
 </style>

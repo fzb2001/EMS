@@ -1,21 +1,14 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">预防性维护</span>
-            <span class="card-sub">
-              PM 计划每日 00:05 自动扫描到期生成工单；连续顺延超 3 个周期或逾期时通知设备管理员
-            </span>
-          </div>
-          <div class="header-actions">
-            <el-button :icon="Document" @click="openLogs()">生成记录</el-button>
-            <el-button type="primary" :icon="Plus" @click="openCreate">新增计划</el-button>
-          </div>
-        </div>
-      </template>
+    <PageHeader
+      title="预防性维护"
+      description="PM 计划每日 00:05 自动扫描到期生成工单；连续顺延超 3 个周期或逾期时通知设备管理员"
+    >
+      <el-button :icon="Document" @click="openLogs()">生成记录</el-button>
+      <el-button type="primary" :icon="Plus" @click="openCreate">新增计划</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" class="filter-form" @submit.prevent>
         <el-form-item label="关键字">
           <el-input
@@ -44,7 +37,7 @@
           <template #default="{ row }">
             <div class="plan-name">
               <span>{{ row.name }}</span>
-              <el-tag :type="pmStatusTagType(row.status)" size="small">{{ row.statusLabel }}</el-tag>
+              <StatusTag category="pm" :value="row.status" :label="row.statusLabel" />
               <el-tag v-if="row.overdue" type="danger" size="small" effect="dark">逾期</el-tag>
             </div>
             <div v-if="row.overdue && row.overdueSince" class="plan-sub">逾期起始：{{ row.overdueSince }}</div>
@@ -260,6 +253,8 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Document, Plus, Refresh, Search } from '@element-plus/icons-vue'
@@ -282,7 +277,7 @@ import type {
   PmPlanStatusValue,
   UserOption
 } from '@/types'
-import { formatExecutionRate, pmResultTagType, pmStatusTagType } from '@/utils/pm'
+import { formatExecutionRate, pmResultTagType } from '@/utils/pm'
 import { formatLocalDate } from '@/utils/stat'
 
 const router = useRouter()
@@ -580,7 +575,7 @@ onMounted(() => {
 .card-sub {
   margin-left: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-weight: 400;
 }
 
@@ -599,22 +594,22 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .plan-sub {
   margin-top: 2px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .due-overdue {
-  color: #f56c6c;
+  color: var(--ems-danger);
   font-weight: 600;
 }
 
 .skip-warn {
-  color: #e6a23c;
+  color: var(--ems-warning);
   font-weight: 600;
 }
 
@@ -628,7 +623,7 @@ onMounted(() => {
   width: 100%;
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   line-height: 1.5;
 }
 

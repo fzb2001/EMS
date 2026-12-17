@@ -1,24 +1,15 @@
 <template>
   <div class="page-container schedule-page">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">值班排班</span>
-            <span class="card-sub">
-              {{ canEdit ? '维护每日值班技术员，当日值班者参与自动派工' : '只读查看（仅设备管理员可维护）' }}
-            </span>
-          </div>
-          <div class="header-right">
-            <el-tag type="success" effect="plain" class="today-duty-tag">
-              今日值班：{{ todayDutyText }}
-            </el-tag>
-            <el-button v-if="canEdit" :icon="CopyDocument" @click="openCopy">按周复制</el-button>
-            <el-button v-if="canEdit" type="primary" :icon="Plus" @click="openCreate()">批量排班</el-button>
-          </div>
-        </div>
-      </template>
+    <PageHeader
+      title="值班排班"
+      :description="canEdit ? '维护每日值班技术员，当日值班者参与自动派工' : '只读查看（仅设备管理员可维护）'"
+    >
+      <el-tag type="success" effect="plain" class="today-duty-tag">今日值班：{{ todayDutyText }}</el-tag>
+      <el-button v-if="canEdit" :icon="CopyDocument" @click="openCopy">按周复制</el-button>
+      <el-button v-if="canEdit" type="primary" :icon="Plus" @click="openCreate()">批量排班</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <div class="week-toolbar">
         <el-button :icon="ArrowLeft" @click="shiftWeek(-1)">上一周</el-button>
         <span class="week-range">{{ weekStart }} ~ {{ addDays(weekStart, 6) }}</span>
@@ -140,6 +131,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, ArrowRight, CopyDocument, Plus } from '@element-plus/icons-vue'
 import { fetchTechnicians } from '@/api/system'
@@ -354,7 +346,7 @@ onMounted(() => {
 
 .card-sub {
   margin-left: 10px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -379,7 +371,7 @@ onMounted(() => {
 .week-range {
   font-size: 15px;
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .week-grid {
@@ -390,22 +382,22 @@ onMounted(() => {
 
 .day-column {
   min-height: 260px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--ems-border);
   border-radius: 6px;
-  background-color: #fff;
+  background-color: var(--ems-surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 .day-column.is-today {
-  border-color: #67c23a;
+  border-color: var(--ems-success);
   box-shadow: 0 0 0 1px rgba(103, 194, 58, 0.25);
 }
 
 .day-column.is-past {
-  background-color: #f5f7fa;
-  color: #c0c4cc;
+  background-color: var(--ems-surface-hover);
+  color: var(--ems-text-muted);
 }
 
 .day-header {
@@ -413,12 +405,12 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   padding: 10px 12px;
-  border-bottom: 1px solid #ebeef5;
-  background-color: #fafafa;
+  border-bottom: 1px solid var(--ems-border-light);
+  background-color: var(--ems-surface-alt);
 }
 
 .day-column.is-today .day-header {
-  background-color: #f0f9eb;
+  background-color: var(--ems-success-soft);
 }
 
 .weekday {
@@ -426,7 +418,7 @@ onMounted(() => {
 }
 
 .month-day {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -444,7 +436,7 @@ onMounted(() => {
 }
 
 .empty-text {
-  color: #c0c4cc;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -456,6 +448,6 @@ onMounted(() => {
 .readonly-tip {
   padding: 0 12px 10px;
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--ems-text-muted);
 }
 </style>

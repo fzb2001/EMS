@@ -360,85 +360,87 @@ function go(path: string) {
 
 <style scoped>
 .welcome-card {
-  border: none;
-  background: linear-gradient(135deg, #ffffff 0%, #f2f8ff 100%);
+  border: 1px solid var(--ems-primary-border);
+  background: linear-gradient(120deg, var(--ems-surface) 0%, var(--ems-primary-soft) 100%);
 }
 
 .welcome-title {
-  font-size: 22px;
+  font-size: var(--ems-text-xl);
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .welcome-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  color: #606266;
-  font-size: 13px;
+  gap: var(--ems-space-2);
+  margin-top: var(--ems-space-2);
+  color: var(--ems-text-secondary);
+  font-size: var(--ems-text-sm);
 }
 
 .welcome-date {
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .welcome-desc {
-  margin: 12px 0 0;
-  color: #606266;
-  font-size: 13px;
+  margin: var(--ems-space-3) 0 0;
+  color: var(--ems-text-secondary);
+  font-size: var(--ems-text-sm);
   line-height: 1.7;
 }
 
 .section-title {
-  margin: 20px 0 12px;
-  font-size: 15px;
+  margin: var(--ems-space-5) 0 var(--ems-space-3);
+  font-size: var(--ems-text-base);
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .todo-card {
   cursor: pointer;
-  margin-bottom: 12px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  margin-bottom: var(--ems-space-3);
+  transition: transform var(--ems-transition), box-shadow var(--ems-transition);
 }
 
 .todo-card:hover {
   transform: translateY(-2px);
+  box-shadow: var(--ems-shadow-hover);
 }
 
 .todo-count {
   font-size: 28px;
   font-weight: 700;
-  color: #409eff;
+  color: var(--ems-primary);
   line-height: 1.2;
 }
 
 .todo-count.warn {
-  color: #f56c6c;
+  color: var(--ems-danger);
 }
 
 .todo-label {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: var(--ems-text-base);
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .todo-hint {
   margin-top: 4px;
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
 }
 
 .entry-card {
   cursor: pointer;
-  margin-bottom: 12px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  margin-bottom: var(--ems-space-3);
+  transition: transform var(--ems-transition), box-shadow var(--ems-transition);
 }
 
 .entry-card:hover {
   transform: translateY(-2px);
+  box-shadow: var(--ems-shadow-hover);
 }
 
 .entry-top {
@@ -448,25 +450,25 @@ function go(path: string) {
 }
 
 .entry-icon {
-  color: #409eff;
+  color: var(--ems-primary);
 }
 
 .entry-title {
-  margin-top: 12px;
-  font-size: 15px;
+  margin-top: var(--ems-space-3);
+  font-size: var(--ems-text-base);
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .entry-desc {
   margin-top: 6px;
-  color: #909399;
-  font-size: 12px;
+  color: var(--ems-text-muted);
+  font-size: var(--ems-text-xs);
   line-height: 1.6;
 }
 
 .section-row {
-  margin-top: 8px;
+  margin-top: var(--ems-space-2);
 }
 
 .card-header {
@@ -474,23 +476,24 @@ function go(path: string) {
   align-items: center;
   justify-content: space-between;
   font-weight: 600;
+  color: var(--ems-text);
 }
 
 .duty-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--ems-space-2);
 }
 
 .duty-tip {
-  margin-top: 10px;
-  color: #909399;
-  font-size: 12px;
+  margin-top: var(--ems-space-2);
+  color: var(--ems-text-muted);
+  font-size: var(--ems-text-xs);
 }
 
 .notice-item {
-  padding: 8px 0;
-  border-bottom: 1px solid #f2f3f5;
+  padding: var(--ems-space-2) 0;
+  border-bottom: 1px solid var(--ems-divider);
   cursor: pointer;
 }
 
@@ -502,40 +505,40 @@ function go(path: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ems-space-2);
 }
 
 .notice-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  color: #606266;
+  font-size: var(--ems-text-sm);
+  color: var(--ems-text-secondary);
 }
 
 .notice-item.unread .notice-title {
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .unread-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: #f56c6c;
+  background-color: var(--ems-danger);
   display: inline-block;
 }
 
 .notice-time {
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
   white-space: nowrap;
 }
 
 .notice-content {
   margin-top: 4px;
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,18 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">报修单</span>
-            <span class="card-sub">
-              {{ auth.role === 'OPERATOR' ? '仅显示本车间报修记录' : '全厂报修记录' }}
-            </span>
-          </div>
-          <el-button :icon="Refresh" @click="loadData">刷新</el-button>
-        </div>
-      </template>
+    <PageHeader title="报修单" :description="auth.role === 'OPERATOR' ? '仅显示本车间报修记录' : '全厂报修记录'">
+      <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" :model="filters" class="filter-form" @submit.prevent>
         <el-form-item label="设备">
           <el-input
@@ -67,21 +59,17 @@
         <el-table-column prop="faultDesc" label="故障描述" min-width="200" show-overflow-tooltip />
         <el-table-column label="优先级" width="90" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="priorityTagType(row.priority)">{{ row.priorityLabel }}</el-tag>
+            <StatusTag category="priority" :value="row.priority" :label="row.priorityLabel" />
           </template>
         </el-table-column>
         <el-table-column label="停机" width="80" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.isDowntime ? 'danger' : 'info'">
-              {{ row.isDowntime ? '是' : '否' }}
-            </el-tag>
+            <StatusTag :tone="row.isDowntime ? 'danger' : 'neutral'" :value="row.isDowntime ? '是' : '否'" />
           </template>
         </el-table-column>
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.status === 'CANCELLED' ? 'info' : 'success'">
-              {{ row.statusLabel }}
-            </el-tag>
+            <StatusTag category="repair" :value="row.status" :label="row.statusLabel" />
           </template>
         </el-table-column>
         <el-table-column prop="createdAt" label="提交时间" width="170" />
@@ -91,9 +79,7 @@
               <el-button link type="primary" size="small" @click="goWorkOrder(row.workOrderId)">
                 {{ row.orderNo }}
               </el-button>
-              <el-tag size="small" :type="statusTagType(row.orderStatus)" class="order-tag">
-                {{ row.orderStatusLabel }}
-              </el-tag>
+              <StatusTag category="workorder" :value="row.orderStatus || ''" :label="row.orderStatusLabel || ''" class="order-tag" />
             </template>
             <span v-else class="muted">—</span>
           </template>
@@ -200,6 +186,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -245,31 +233,6 @@ onMounted(() => {
       .catch(() => undefined)
   }
 })
-
-function statusTagType(status: string | null): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
-  switch (status) {
-    case 'PENDING':
-      return 'info'
-    case 'ASSIGNED':
-      return 'primary'
-    case 'IN_PROGRESS':
-      return 'warning'
-    case 'WAITING_CONFIRM':
-      return 'primary'
-    case 'CLOSED':
-      return 'success'
-    case 'CANCELLED':
-      return 'info'
-    default:
-      return 'primary'
-  }
-}
-
-function priorityTagType(priority: string): 'danger' | 'primary' | 'info' {
-  if (priority === 'URGENT') return 'danger'
-  if (priority === 'NORMAL') return 'primary'
-  return 'info'
-}
 
 function buildQuery(): RepairQuery {
   return {
@@ -408,7 +371,7 @@ function onCancelFromDetail() {
 
 .card-sub {
   margin-left: 10px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -417,12 +380,12 @@ function onCancelFromDetail() {
 }
 
 .equipment-code {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
 .muted {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -440,7 +403,7 @@ function onCancelFromDetail() {
   width: 76px;
   height: 76px;
   border-radius: 4px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--ems-border-light);
 }
 
 .timeline-box {

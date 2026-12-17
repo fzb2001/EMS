@@ -1,19 +1,14 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">统计报表</span>
-            <span class="card-sub">按统计期内已关闭故障工单实时聚合；除零指标显示「—」；可导出 Excel</span>
-          </div>
-          <div class="header-actions">
-            <el-button :icon="Download" :loading="exporting" @click="onExport">导出 Excel</el-button>
-            <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
-          </div>
-        </div>
-      </template>
+    <PageHeader
+      title="统计报表"
+      description="按统计期内已关闭故障工单实时聚合；除零指标显示「—」；可导出 Excel"
+    >
+      <el-button :icon="Download" :loading="exporting" @click="onExport">导出 Excel</el-button>
+      <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" class="filter-form" @submit.prevent>
         <el-form-item label="统计期">
           <el-date-picker
@@ -198,6 +193,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { ElMessage } from 'element-plus'
 import { Download, Refresh, Search } from '@element-plus/icons-vue'
 import { fetchCategoryTree } from '@/api/equipment'
@@ -401,7 +397,7 @@ onMounted(() => {
 .card-sub {
   margin-left: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-weight: 400;
 }
 
@@ -430,36 +426,36 @@ onMounted(() => {
 }
 
 .summary-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--ems-border-light);
   border-radius: 6px;
   padding: 12px 14px;
-  background-color: #fafafa;
+  background-color: var(--ems-surface-alt);
 }
 
 .summary-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .summary-value {
   margin-top: 6px;
   font-size: 22px;
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
   line-height: 1.3;
 }
 
 .summary-value .unit {
   font-size: 12px;
   font-weight: 400;
-  color: #909399;
+  color: var(--ems-text-muted);
   margin-left: 2px;
 }
 
 .summary-hint {
   margin-top: 4px;
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--ems-text-muted);
 }
 
 .report-tabs {
@@ -467,13 +463,13 @@ onMounted(() => {
 }
 
 .row-name {
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .row-code {
   margin-left: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 @media (max-width: 1200px) {

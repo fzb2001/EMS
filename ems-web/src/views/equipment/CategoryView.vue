@@ -1,52 +1,48 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">设备分类</span>
-            <span class="card-sub">分类编码（2~8 位大写字母/数字）同时作为设备编号的分类码片段，创建后不可修改</span>
-          </div>
-          <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreateRoot">新增分类</el-button>
-        </div>
-      </template>
+    <PageHeader
+      title="设备分类"
+      description="分类编码（2~8 位大写字母/数字）同时作为设备编号的分类码片段，创建后不可修改"
+    >
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreateRoot">新增分类</el-button>
+    </PageHeader>
 
-      <el-alert
-        v-if="!canManage"
-        class="readonly-tip"
-        type="info"
-        :closable="false"
-        show-icon
-        title="管理员为只读视图，设备分类维护由设备管理员操作。"
-      />
+    <el-alert
+      v-if="!canManage"
+      class="readonly-tip"
+      type="info"
+      :closable="false"
+      show-icon
+      title="管理员为只读视图，设备分类维护由设备管理员操作。"
+    />
 
-      <div v-loading="loading" class="tree-wrap">
-        <el-tree
-          v-if="tree.length > 0"
-          :data="tree"
-          node-key="id"
-          default-expand-all
-          :expand-on-click-node="false"
-          :props="{ label: 'name', children: 'children' }"
-        >
-          <template #default="{ data }">
-            <div class="tree-node">
-              <span class="node-name">{{ data.name }}</span>
-              <el-tag size="small" type="primary" effect="plain">{{ data.code }}</el-tag>
-              <span class="node-hint">设备编码示例：EQ-{{ data.code }}-0001</span>
-              <span class="node-actions" v-if="canManage">
-                <el-button link type="primary" size="small" @click.stop="openCreateChild(data as CategoryNode)">
-                  新增下级
-                </el-button>
-                <el-button link type="primary" size="small" @click.stop="openEdit(data as CategoryNode)">编辑</el-button>
-                <el-button link type="danger" size="small" @click.stop="onDelete(data as CategoryNode)">删除</el-button>
-              </span>
-            </div>
-          </template>
-        </el-tree>
-        <el-empty v-else-if="!loading" description="暂无设备分类，请先新增分类" :image-size="90" />
+    <div class="category-summary">
+      <div class="category-summary__item">
+        <span>分类总数</span>
+        <strong>{{ totalCategories }}</strong>
       </div>
-    </el-card>
+      <span class="category-summary__divider" />
+      <div class="category-summary__item">
+        <span>已分类设备</span>
+        <strong>{{ totalEquipment }}</strong>
+      </div>
+      <span class="category-summary__hint">设备数量取自设备台账实时统计</span>
+    </div>
+
+    <div v-loading="loading" class="category-grid">
+      <CategoryCard
+        v-for="node in tree"
+        :key="node.id"
+        :node="node"
+        :depth="0"
+        :counts="counts"
+        :ready="countReady"
+        :can-manage="canManage"
+      />
+      <div v-if="!loading && tree.length === 0" class="category-empty">
+        <el-empty description="暂无设备分类，请先新增分类" :image-size="90" />
+      </div>
+    </div>
 
     <el-dialog v-model="dialogVisible" :title="form.mode === 'create' ? '新增分类' : '编辑分类'" width="500px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
@@ -78,10 +74,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, provide, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { createCategory, deleteCategory, fetchCategoryTree, updateCategory } from '@/api/equipment'
+import PageHeader from '@/components/PageHeader.vue'
+import CategoryCard from '@/views/equipment/components/CategoryCard.vue'
+import { createCategory, deleteCategory, fetchCategoryTree, pageEquipments, updateCategory } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
 import type { CategoryNode, CategoryPayload } from '@/types'
 
@@ -90,6 +88,8 @@ const canManage = computed(() => auth.user?.role === 'EQUIP_MANAGER')
 
 const loading = ref(false)
 const tree = ref<CategoryNode[]>([])
+const counts = ref<Record<number, number>>({})
+const countReady = ref(false)
 const dialogVisible = ref(false)
 const submitting = ref(false)
 const formRef = ref<FormInstance>()
@@ -111,14 +111,46 @@ const rules: FormRules = {
   ]
 }
 
+const totalCategories = computed(() => flattenCategories(tree.value).length)
+const totalEquipment = computed(() => Object.values(counts.value).reduce((sum, n) => sum + n, 0))
+
+function flattenCategories(nodes: CategoryNode[], out: CategoryNode[] = []): CategoryNode[] {
+  for (const node of nodes) {
+    out.push(node)
+    if (node.children && node.children.length) {
+      flattenCategories(node.children, out)
+    }
+  }
+  return out
+}
+
+/** 设备数量来自现有设备分页接口的 total（后端按 categoryId 精确过滤），不引入任何模拟数据 */
+async function loadCounts(nodes: CategoryNode[]) {
+  const all = flattenCategories(nodes)
+  const entries = await Promise.all(
+    all.map(async (node) => {
+      try {
+        const page = await pageEquipments({ pageNum: 1, pageSize: 1, categoryId: node.id })
+        return [node.id, page.total] as const
+      } catch {
+        return [node.id, 0] as const
+      }
+    })
+  )
+  counts.value = Object.fromEntries(entries)
+}
+
 async function loadTree() {
   loading.value = true
+  countReady.value = false
   try {
     tree.value = await fetchCategoryTree()
+    await loadCounts(tree.value)
   } catch {
     // 拦截器已提示
   } finally {
     loading.value = false
+    countReady.value = true
   }
 }
 
@@ -211,64 +243,79 @@ async function onDelete(node: CategoryNode) {
   }
 }
 
+provide('categoryCardActions', {
+  createChild: openCreateChild,
+  edit: openEdit,
+  remove: onDelete
+})
+
 onMounted(loadTree)
 </script>
 
 <style scoped>
-.card-header {
+.readonly-tip {
+  margin-bottom: var(--ems-space-4);
+}
+
+.category-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: var(--ems-space-6);
+  margin-bottom: var(--ems-space-4);
+  padding: var(--ems-space-3) var(--ems-space-5);
+  background-color: var(--ems-surface);
+  border: 1px solid var(--ems-border);
+  border-radius: var(--ems-radius-md);
+  box-shadow: var(--ems-shadow-card);
 }
 
-.card-title {
-  font-size: 16px;
-  font-weight: 600;
+.category-summary__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ems-space-2);
 }
 
-.card-sub {
-  margin-left: 12px;
-  font-size: 12px;
-  color: #909399;
-  font-weight: 400;
+.category-summary__item span {
+  font-size: var(--ems-text-sm);
+  color: var(--ems-text-secondary);
 }
 
-.readonly-tip {
-  margin-bottom: 12px;
+.category-summary__item strong {
+  font-size: var(--ems-text-xl);
+  font-weight: 700;
+  color: var(--ems-primary);
 }
 
-.tree-wrap {
+.category-summary__divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--ems-border);
+}
+
+.category-summary__hint {
+  margin-left: auto;
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--ems-space-4);
+  align-items: start;
   min-height: 240px;
 }
 
-.tree-node {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  padding-right: 8px;
-}
-
-.node-name {
-  font-size: 14px;
-  color: #303133;
-}
-
-.node-hint {
-  font-size: 12px;
-  color: #a8abb2;
-}
-
-.node-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
+.category-empty {
+  grid-column: 1 / -1;
+  background-color: var(--ems-surface);
+  border: 1px solid var(--ems-border);
+  border-radius: var(--ems-radius-md);
 }
 
 .form-tip {
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
   line-height: 1.6;
 }
 </style>

@@ -1,13 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <span class="card-title">车间管理</span>
-          <el-button type="primary" :icon="Plus" @click="openCreate">新增车间</el-button>
-        </div>
-      </template>
+    <PageHeader title="车间管理" description="维护生产车间与维修班组">
+      <el-button type="primary" :icon="Plus" @click="openCreate">新增车间</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-table v-loading="loading" :data="rows" border stripe>
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="name" label="车间名称" min-width="150" />
@@ -15,9 +12,7 @@
         <el-table-column prop="sortOrder" label="排序" width="90" align="center" />
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">
-              {{ row.status === 1 ? '启用' : '停用' }}
-            </el-tag>
+            <StatusTag :tone="row.status === 1 ? 'success' : 'neutral'" :value="row.status === 1 ? '启用' : '停用'" />
           </template>
         </el-table-column>
         <el-table-column prop="createdAt" label="创建时间" min-width="170">
@@ -60,6 +55,8 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { createDepartment, deleteDepartment, listDepartments, updateDepartment } from '@/api/system'

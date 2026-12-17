@@ -203,7 +203,7 @@ async function onSubmit() {
 <style scoped>
 .form-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   line-height: 1.6;
 }
 </style>

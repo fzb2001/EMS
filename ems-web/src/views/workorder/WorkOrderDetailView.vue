@@ -7,8 +7,8 @@
             <el-button link :icon="ArrowLeft" class="back-button" @click="goBack">返回{{ backLabel }}</el-button>
             <div class="title-row">
               <span class="detail-title">{{ detail.orderNo }}</span>
-              <el-tag :type="statusTagType(detail.status)">{{ detail.statusLabel }}</el-tag>
-              <el-tag :type="priorityTagType(detail.priority)">{{ detail.priorityLabel }}</el-tag>
+              <StatusTag category="workorder" :value="detail.status" :label="detail.statusLabel" />
+              <StatusTag category="priority" :value="detail.priority" :label="detail.priorityLabel" />
               <el-tag v-if="overdue" type="danger" effect="dark">超时</el-tag>
               <el-tag v-if="detail.shortageFlag" type="warning">缺件待补</el-tag>
               <el-tag v-if="detail.status === 'CLOSED' && detail.shortageFlag" type="warning" effect="plain">
@@ -175,9 +175,11 @@
               <div v-for="item in detail.supplements" :key="item.id" class="supplement-item">
                 <div class="supplement-head">
                   <span class="supplement-no">{{ item.supplementNo }}</span>
-                  <el-tag size="small" :type="supplementTagType(item.status)">
-                    {{ metaStore.labelOf('supplementStatus', item.status) }}
-                  </el-tag>
+                  <StatusTag
+                    category="supplement"
+                    :value="item.status"
+                    :label="metaStore.labelOf('supplementStatus', item.status)"
+                  />
                 </div>
                 <div class="supplement-desc">{{ item.supplementDesc }}</div>
                 <div class="supplement-meta">
@@ -469,6 +471,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { fetchTechnicians } from '@/api/system'
 import { pageParts, useSparePart } from '@/api/spare'
 import {
@@ -595,38 +598,6 @@ onUnmounted(() => {
     window.clearInterval(clockTimer)
   }
 })
-
-function statusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
-  switch (status) {
-    case 'PENDING':
-      return 'info'
-    case 'ASSIGNED':
-      return 'primary'
-    case 'IN_PROGRESS':
-      return 'warning'
-    case 'WAITING_CONFIRM':
-      return 'primary'
-    case 'CLOSED':
-      return 'success'
-    case 'CANCELLED':
-      return 'info'
-    default:
-      return 'primary'
-  }
-}
-
-function supplementTagType(status: string): 'warning' | 'success' | 'danger' | 'info' {
-  if (status === 'PENDING_APPROVAL') return 'warning'
-  if (status === 'MERGED') return 'success'
-  if (status === 'REJECTED') return 'danger'
-  return 'info'
-}
-
-function priorityTagType(priority: string): 'danger' | 'primary' | 'info' {
-  if (priority === 'URGENT') return 'danger'
-  if (priority === 'NORMAL') return 'primary'
-  return 'info'
-}
 
 function timelineType(action: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
   switch (action) {
@@ -1153,7 +1124,7 @@ async function submitCancel() {
 }
 
 .muted {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -1167,7 +1138,7 @@ async function submitCancel() {
   width: 76px;
   height: 76px;
   border-radius: 4px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--ems-border-light);
 }
 
 .timeline-item {
@@ -1182,11 +1153,11 @@ async function submitCancel() {
 }
 
 .timeline-operator {
-  color: #606266;
+  color: var(--ems-text-secondary);
 }
 
 .timeline-remark {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -1208,12 +1179,12 @@ async function submitCancel() {
 
 .supplement-desc {
   margin: 6px 0;
-  color: #606266;
+  color: var(--ems-text-secondary);
   font-size: 13px;
 }
 
 .supplement-meta {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -1225,7 +1196,7 @@ async function submitCancel() {
 
 .usage-total {
   font-size: 12px;
-  color: #606266;
+  color: var(--ems-text-secondary);
 }
 
 .usage-item {
@@ -1242,7 +1213,7 @@ async function submitCancel() {
 
 .form-error {
   margin-left: 110px;
-  color: #f56c6c;
+  color: var(--ems-danger);
   font-size: 12px;
 }
 </style>

@@ -1,16 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">库存流水</span>
-            <span class="card-sub">入库 / 领用 / 调整全量流水</span>
-          </div>
-          <el-button :icon="Refresh" @click="loadData">刷新</el-button>
-        </div>
-      </template>
+    <PageHeader title="库存流水" description="入库 / 领用 / 调整全量流水">
+      <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" class="filter-form" @submit.prevent>
         <el-form-item label="备件">
           <el-select v-model="filters.partId" placeholder="全部" clearable filterable style="width: 200px">
@@ -54,7 +48,7 @@
         </el-table-column>
         <el-table-column label="类型" width="90" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="logTagType(row.changeType)">{{ row.changeTypeLabel }}</el-tag>
+            <StatusTag :tone="logTagType(row.changeType)" :value="row.changeTypeLabel" />
           </template>
         </el-table-column>
         <el-table-column prop="quantity" label="变动数量" width="100" align="center" />
@@ -88,6 +82,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import { pageParts, pageStockLogs } from '@/api/spare'
 import { useMetaStore } from '@/stores/meta'
@@ -184,7 +180,7 @@ onMounted(() => {
 .card-sub {
   margin-left: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-weight: 400;
 }
 
@@ -199,7 +195,7 @@ onMounted(() => {
 }
 
 .muted {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 </style>

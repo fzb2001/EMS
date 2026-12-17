@@ -1,21 +1,24 @@
 <template>
   <el-container class="app-layout">
-    <el-aside width="220px" class="app-aside">
-      <div class="brand">
+    <el-aside :width="sidebarCollapsed ? '68px' : '224px'" class="app-aside">
+      <div class="brand" :class="{ 'brand--collapsed': sidebarCollapsed }">
         <div class="brand-logo">EMS</div>
-        <div class="brand-text">
+        <div v-if="!sidebarCollapsed" class="brand-text">
           <div class="brand-title">设备维修管理</div>
-          <div class="brand-sub">Equipment Maintenance</div>
+          <div class="brand-sub">EQUIPMENT MAINTENANCE</div>
         </div>
       </div>
+
       <el-menu
         :default-active="activeMenu"
         :default-openeds="defaultOpeneds"
+        :collapse="sidebarCollapsed"
+        :collapse-transition="false"
         router
         class="app-menu"
-        background-color="#001529"
-        text-color="#bfcbd9"
-        active-text-color="#409eff"
+        background-color="var(--ems-nav-bg)"
+        text-color="var(--ems-nav-text)"
+        active-text-color="var(--ems-nav-active-text)"
       >
         <template v-for="item in menus" :key="item.path">
           <el-sub-menu v-if="item.children && item.children.length" :index="item.path">
@@ -34,35 +37,44 @@
           </el-menu-item>
         </template>
       </el-menu>
-      <div class="aside-footer">V1.0 · 设备维修管理系统</div>
+
+      <div class="aside-footer" :class="{ 'aside-footer--collapsed': sidebarCollapsed }">
+        <span v-if="!sidebarCollapsed">V1.1 · 设备维修管理系统</span>
+        <span v-else>EMS</span>
+      </div>
     </el-aside>
 
     <el-container class="app-body">
-      <el-header class="app-header" height="56px">
+      <el-header class="app-header" height="60px">
         <div class="header-left">
-          <el-breadcrumb separator="/">
+          <button class="collapse-trigger" type="button" :aria-label="sidebarCollapsed ? '展开侧栏' : '收起侧栏'" @click="toggleSidebar">
+            <el-icon :size="18"><Fold v-if="!sidebarCollapsed" /><Expand v-else /></el-icon>
+          </button>
+          <span class="header-divider" />
+          <el-breadcrumb separator="/" class="app-breadcrumb">
             <el-breadcrumb-item v-for="(crumb, index) in breadcrumbs" :key="index">
-              {{ crumb }}
+              <el-icon v-if="index === 0" class="crumb-home"><HomeFilled /></el-icon>
+              <span>{{ crumb }}</span>
             </el-breadcrumb-item>
           </el-breadcrumb>
         </div>
+
         <div class="header-right">
-          <el-badge :value="notificationStore.unreadCount" :max="99" :hidden="notificationStore.unreadCount === 0"
-            class="bell-badge">
+          <el-badge :value="notificationStore.unreadCount" :max="99" :hidden="notificationStore.unreadCount === 0" class="bell-badge">
             <el-button circle text class="bell-button" aria-label="站内通知" @click="notificationStore.openDrawer()">
               <el-icon :size="18"><Bell /></el-icon>
             </el-button>
           </el-badge>
 
+          <span class="header-divider header-divider--right" />
+
           <el-dropdown trigger="click" @command="onUserCommand">
             <span class="user-trigger">
-              <el-avatar :size="30" class="user-avatar">{{ avatarText }}</el-avatar>
+              <el-avatar :size="32" class="user-avatar">{{ avatarText }}</el-avatar>
               <span class="user-name">{{ auth.user?.realName }}</span>
-              <el-tag v-if="auth.user?.isSupervisor" size="small" type="warning" effect="plain">
-                生产主管
-              </el-tag>
+              <el-tag v-if="auth.user?.isSupervisor" size="small" type="warning" effect="plain">生产主管</el-tag>
               <span class="user-role">{{ auth.user?.roleLabel }}</span>
-              <el-icon><ArrowDown /></el-icon>
+              <el-icon class="user-arrow"><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
@@ -87,19 +99,14 @@
       </el-main>
     </el-container>
 
-    <el-drawer v-model="notificationStore.drawerVisible" title="站内通知" size="400px" direction="rtl">
+    <el-drawer v-model="notificationStore.drawerVisible" title="站内通知" size="400px" direction="rtl" class="notify-drawer">
       <div class="notify-toolbar">
         <el-switch
           v-model="notificationStore.unreadOnly"
           active-text="仅看未读"
           @change="notificationStore.fetchMessages(1)"
         />
-        <el-button
-          link
-          type="primary"
-          :disabled="notificationStore.unreadCount === 0"
-          @click="notificationStore.readAll()"
-        >
+        <el-button link type="primary" :disabled="notificationStore.unreadCount === 0" @click="notificationStore.readAll()">
           全部已读
         </el-button>
       </div>
@@ -134,7 +141,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -148,6 +155,9 @@ import {
   DataAnalysis,
   Document,
   DocumentAdd,
+  Expand,
+  Fold,
+  HomeFilled,
   List,
   Location,
   Monitor,
@@ -172,6 +182,11 @@ const router = useRouter()
 const auth = useAuthStore()
 const metaStore = useMetaStore()
 const notificationStore = useNotificationStore()
+
+const sidebarCollapsed = ref(false)
+function toggleSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+}
 
 // 详情页高亮对应列表菜单
 const activeMenu = computed(() => {
@@ -230,7 +245,6 @@ onMounted(() => {
   if (!auth.isLoggedIn) {
     return
   }
-  // 枚举中文标签统一从后端下发；同时校验 token 对应账号仍启用、角色/姓名无变更
   metaStore.loadEnums().catch(() => undefined)
   auth.fetchMe().catch(() => undefined)
   notificationStore.startPolling()
@@ -282,25 +296,33 @@ async function onUserCommand(command: string) {
 .app-aside {
   display: flex;
   flex-direction: column;
-  background-color: #001529;
+  background-color: var(--ems-nav-bg);
   overflow: hidden;
+  transition: width var(--ems-transition);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
+  height: 60px;
   padding: 0 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--ems-nav-divider);
   flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.brand--collapsed {
+  padding: 0 16px;
 }
 
 .brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: #409eff;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--ems-primary) 0%, #4f8df7 100%);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
   color: #fff;
   font-weight: 700;
   font-size: 13px;
@@ -318,9 +340,9 @@ async function onUserCommand(command: string) {
 }
 
 .brand-sub {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 10px;
-  letter-spacing: 0.3px;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 9px;
+  letter-spacing: 0.6px;
 }
 
 .app-menu {
@@ -328,14 +350,70 @@ async function onUserCommand(command: string) {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  padding: 8px 0;
+}
+
+.app-menu :deep(.el-menu-item),
+.app-menu :deep(.el-sub-menu__title) {
+  position: relative;
+  height: 42px;
+  line-height: 42px;
+  margin: 3px 8px;
+  border-radius: var(--ems-radius-sm);
+  color: var(--ems-nav-text);
+  transition: background-color var(--ems-transition), color var(--ems-transition);
+}
+
+.app-menu :deep(.el-icon) {
+  font-size: 17px;
+}
+
+.app-menu :deep(.el-menu-item:hover),
+.app-menu :deep(.el-sub-menu__title:hover) {
+  background-color: var(--ems-nav-hover) !important;
+  color: var(--ems-nav-text-hover) !important;
+}
+
+.app-menu :deep(.el-menu-item.is-active) {
+  background-color: var(--ems-nav-active-bg) !important;
+  color: var(--ems-nav-active-text) !important;
+  font-weight: 600;
+}
+
+.app-menu :deep(.el-menu-item.is-active)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  bottom: 11px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background-color: #60a5fa;
+}
+
+.app-menu :deep(.el-sub-menu .el-menu-item) {
+  padding-left: 44px !important;
+}
+
+.app-menu.el-menu--collapse :deep(.el-menu-item),
+.app-menu.el-menu--collapse :deep(.el-sub-menu__title) {
+  margin: 3px 8px;
+  padding: 0 !important;
+  justify-content: center;
+}
+
+.app-menu.el-menu--collapse :deep(.el-menu-item.is-active)::before {
+  display: none;
 }
 
 .aside-footer {
   padding: 10px 16px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.35);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.32);
+  border-top: 1px solid var(--ems-nav-divider);
   flex-shrink: 0;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .app-body {
@@ -347,16 +425,54 @@ async function onUserCommand(command: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #fff;
-  border-bottom: 1px solid #e4e7ed;
-  padding: 0 20px;
+  background-color: var(--ems-surface);
+  border-bottom: 1px solid var(--ems-border-light);
+  padding: 0 var(--ems-space-5);
   flex-shrink: 0;
 }
 
+.header-left,
 .header-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--ems-space-3);
+}
+
+.collapse-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--ems-radius-sm);
+  background-color: transparent;
+  color: var(--ems-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--ems-transition), color var(--ems-transition);
+}
+
+.collapse-trigger:hover {
+  background-color: var(--ems-surface-hover);
+  color: var(--ems-primary);
+}
+
+.header-divider {
+  width: 1px;
+  height: 18px;
+  background-color: var(--ems-border);
+  flex-shrink: 0;
+}
+
+.app-breadcrumb {
+  font-size: var(--ems-text-sm);
+}
+
+.crumb-home {
+  margin-right: 4px;
+  color: var(--ems-primary);
+  vertical-align: -2px;
 }
 
 .bell-button {
@@ -366,52 +482,53 @@ async function onUserCommand(command: string) {
 .user-trigger {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ems-space-2);
   cursor: pointer;
   outline: none;
+  padding: 4px 6px;
+  border-radius: var(--ems-radius-sm);
+  transition: background-color var(--ems-transition);
+}
+
+.user-trigger:hover {
+  background-color: var(--ems-surface-hover);
 }
 
 .user-avatar {
-  background-color: #409eff;
+  background-color: var(--ems-primary);
   color: #fff;
   font-size: 13px;
 }
 
 .user-name {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .user-role {
-  color: #909399;
-  font-size: 12px;
+  color: var(--ems-text-muted);
+  font-size: var(--ems-text-xs);
+}
+
+.user-arrow {
+  color: var(--ems-text-muted);
 }
 
 .app-main {
   padding: 0;
-  background-color: #f0f2f5;
+  background-color: var(--ems-bg);
   overflow-y: auto;
 }
 
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
 .bell-badge {
-  margin-right: 8px;
+  margin-right: 2px;
 }
 
 .notify-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #ebeef5;
+  padding-bottom: var(--ems-space-3);
+  border-bottom: 1px solid var(--ems-border-light);
 }
 
 .notify-list {
@@ -420,17 +537,18 @@ async function onUserCommand(command: string) {
 
 .notify-item {
   padding: 12px 4px;
-  border-bottom: 1px solid #f2f3f5;
+  border-bottom: 1px solid var(--ems-divider);
   cursor: pointer;
+  transition: background-color var(--ems-transition);
 }
 
 .notify-item:hover {
-  background-color: #f5f7fa;
+  background-color: var(--ems-surface-hover);
 }
 
 .notify-item.unread .notify-title {
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .notify-head {
@@ -444,34 +562,35 @@ async function onUserCommand(command: string) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
-  color: #606266;
+  font-size: var(--ems-text-base);
+  color: var(--ems-text-secondary);
 }
 
 .unread-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: #f56c6c;
+  background-color: var(--ems-danger);
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .notify-time {
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--ems-text-xs);
+  color: var(--ems-text-muted);
   white-space: nowrap;
 }
 
 .notify-content {
   margin-top: 6px;
-  font-size: 13px;
-  color: #909399;
+  font-size: var(--ems-text-sm);
+  color: var(--ems-text-muted);
   line-height: 1.6;
   word-break: break-word;
 }
 
 .notify-footer {
   text-align: center;
-  padding-top: 10px;
+  padding-top: var(--ems-space-3);
 }
 </style>

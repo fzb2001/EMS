@@ -1,0 +1,159 @@
+/**
+ * EMS Design Tokens
+ * 全局设计变量：颜色 / 间距 / 圆角 / 阴影 / 字体 / 动效
+ * 同时覆盖 Element Plus CSS 变量，使组件库外观与设计体系保持一致。
+ */
+
+:root {
+  /* ---------- Brand / Primary ---------- */
+  --ems-primary: #2563eb;
+  --ems-primary-hover: #1d4ed8;
+  --ems-primary-active: #1e40af;
+  --ems-primary-soft: #eff6ff;
+  --ems-primary-border: #bfdbfe;
+
+  /* ---------- Navigation (deep navy) ---------- */
+  --ems-nav-bg: #0c1e38;
+  --ems-nav-sub-bg: #09172c;
+  --ems-nav-text: #a7b6cd;
+  --ems-nav-text-hover: #ffffff;
+  --ems-nav-active-bg: #17375f;
+  --ems-nav-active-text: #ffffff;
+  --ems-nav-divider: rgba(255, 255, 255, 0.09);
+  --ems-nav-hover: rgba(255, 255, 255, 0.07);
+
+  /* ---------- Surfaces ---------- */
+  --ems-bg: #f4f6fa;
+  --ems-surface: #ffffff;
+  --ems-surface-alt: #f8fafc;
+  --ems-surface-hover: #f1f5f9;
+
+  /* ---------- Text ---------- */
+  --ems-text: #1e293b;
+  --ems-text-secondary: #475569;
+  --ems-text-muted: #94a3b8;
+  --ems-text-inverse: #ffffff;
+
+  /* ---------- Border / Divider ---------- */
+  --ems-border: #e2e8f0;
+  --ems-border-light: #eef2f7;
+  --ems-divider: #f1f5f9;
+
+  /* ---------- Status ---------- */
+  --ems-success: #16a34a;
+  --ems-success-soft: #dcfce7;
+  --ems-success-border: #bbf7d0;
+  --ems-warning: #d97706;
+  --ems-warning-soft: #fef3c7;
+  --ems-warning-border: #fde68a;
+  --ems-danger: #dc2626;
+  --ems-danger-soft: #fee2e2;
+  --ems-danger-border: #fecaca;
+  --ems-info: #0284c7;
+  --ems-info-soft: #e0f2fe;
+  --ems-info-border: #bae6fd;
+  --ems-neutral: #64748b;
+  --ems-neutral-soft: #f1f5f9;
+  --ems-neutral-border: #e2e8f0;
+
+  /* ---------- Spacing ---------- */
+  --ems-space-1: 4px;
+  --ems-space-2: 8px;
+  --ems-space-3: 12px;
+  --ems-space-4: 16px;
+  --ems-space-5: 20px;
+  --ems-space-6: 24px;
+  --ems-space-8: 32px;
+  --ems-space-10: 40px;
+
+  /* ---------- Radius ---------- */
+  --ems-radius-xs: 4px;
+  --ems-radius-sm: 6px;
+  --ems-radius-md: 10px;
+  --ems-radius-lg: 14px;
+  --ems-radius-pill: 999px;
+
+  /* ---------- Shadow ---------- */
+  --ems-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --ems-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --ems-shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.16);
+
+  /* ---------- Typography ---------- */
+  --ems-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Helvetica Neue', Arial, sans-serif;
+  --ems-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  --ems-text-xs: 12px;
+  --ems-text-sm: 13px;
+  --ems-text-base: 14px;
+  --ems-text-lg: 16px;
+  --ems-text-xl: 20px;
+  --ems-text-2xl: 26px;
+
+  /* ---------- Motion ---------- */
+  --ems-transition: 0.18s ease;
+
+  /* ================================================================
+   * Element Plus 主题变量覆盖（组件外观统一由设计变量驱动）
+   * ================================================================ */
+  --el-color-primary: var(--ems-primary);
+  --el-color-primary-light-3: #5b8def;
+  --el-color-primary-light-5: #86aaf4;
+  --el-color-primary-light-7: #b1c9f8;
+  --el-color-primary-light-8: #cbdcfb;
+  --el-color-primary-light-9: #e8f0fe;
+  --el-color-primary-dark-2: var(--ems-primary-hover);
+
+  --el-color-success: var(--ems-success);
+  --el-color-success-light-3: #4fbf76;
+  --el-color-success-light-5: #7ed39a;
+  --el-color-success-light-7: #ade6bd;
+  --el-color-success-light-8: #c9eed4;
+  --el-color-success-light-9: #e7f8ec;
+  --el-color-success-dark-2: #15803d;
+
+  --el-color-warning: var(--ems-warning);
+  --el-color-warning-light-3: #e5a344;
+  --el-color-warning-light-5: #efc078;
+  --el-color-warning-light-7: #f7d9a9;
+  --el-color-warning-light-8: #fbe7c8;
+  --el-color-warning-light-9: #fdf6e6;
+  --el-color-warning-dark-2: #b45309;
+
+  --el-color-danger: var(--ems-danger);
+  --el-color-danger-light-3: #e46868;
+  --el-color-danger-light-5: #ed9595;
+  --el-color-danger-light-7: #f6c2c2;
+  --el-color-danger-light-8: #fad9d9;
+  --el-color-danger-light-9: #fef0f0;
+  --el-color-danger-dark-2: #b91c1c;
+
+  --el-color-info: var(--ems-neutral);
+  --el-color-info-light-3: #8d9aab;
+  --el-color-info-light-5: #aeb8c5;
+  --el-color-info-light-7: #cfd6df;
+  --el-color-info-light-8: #e2e7ed;
+  --el-color-info-light-9: #f4f6f9;
+  --el-color-info-dark-2: #475569;
+
+  --el-font-family: var(--ems-font);
+  --el-font-size-base: var(--ems-text-base);
+  --el-text-color-primary: var(--ems-text);
+  --el-text-color-regular: var(--ems-text-secondary);
+  --el-text-color-secondary: var(--ems-text-muted);
+  --el-text-color-placeholder: var(--ems-text-muted);
+  --el-bg-color: var(--ems-surface);
+  --el-bg-color-page: var(--ems-bg);
+  --el-bg-color-overlay: var(--ems-surface);
+  --el-fill-color-blank: var(--ems-surface);
+  --el-fill-color-light: var(--ems-surface-alt);
+  --el-fill-color-lighter: var(--ems-surface-hover);
+  --el-border-color: var(--ems-border);
+  --el-border-color-light: var(--ems-border-light);
+  --el-border-color-lighter: var(--ems-border-light);
+  --el-border-color-extra-light: var(--ems-divider);
+  --el-border-radius-base: var(--ems-radius-sm);
+  --el-border-radius-small: var(--ems-radius-xs);
+  --el-border-radius-round: var(--ems-radius-pill);
+  --el-box-shadow-light: var(--ems-shadow-card);
+  --el-transition-duration: 0.18s;
+}

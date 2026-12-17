@@ -1,3 +1,8 @@
+/**
+ * EMS 全局基础样式
+ * 仅保留跨页面复用的规则；页面专属布局写在各组件 scoped style 中。
+ */
+
 *,
 *::before,
 *::after {
@@ -13,11 +18,10 @@ body,
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
-    'Helvetica Neue', Arial, sans-serif;
-  font-size: 14px;
-  color: #303133;
-  background-color: #f0f2f5;
+  font-family: var(--ems-font);
+  font-size: var(--ems-text-base);
+  color: var(--ems-text);
+  background-color: var(--ems-bg);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -26,6 +30,189 @@ a {
   text-decoration: none;
 }
 
+/* ---------- 页面容器：统一左右边距与底部留白 ---------- */
 .page-container {
-  padding: 16px;
+  padding: var(--ems-space-5) var(--ems-space-6) var(--ems-space-6);
+  min-width: 0;
+}
+
+/* ---------- 通用工具类 ---------- */
+.ems-muted {
+  color: var(--ems-text-muted);
+}
+
+.ems-mono {
+  font-family: var(--ems-font-mono);
+  letter-spacing: 0.2px;
+}
+
+.ems-section-title {
+  margin: 0 0 var(--ems-space-3);
+  font-size: var(--ems-text-base);
+  font-weight: 600;
+  color: var(--ems-text);
+}
+
+.ems-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ems-space-3);
+}
+
+.ems-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ================================================================
+ * Element Plus 全局细化：卡片 / 表格 / 表单 / 弹窗 / 分页
+ * ================================================================ */
+.el-card {
+  border: 1px solid var(--ems-border);
+  border-radius: var(--ems-radius-md);
+  box-shadow: var(--ems-shadow-card);
+  background-color: var(--ems-surface);
+}
+
+.el-card__header {
+  padding: var(--ems-space-4) var(--ems-space-5);
+  border-bottom: 1px solid var(--ems-border-light);
+}
+
+.el-card__body {
+  padding: var(--ems-space-5);
+}
+
+.el-table {
+  --el-table-border-color: var(--ems-border-light);
+  --el-table-header-bg-color: var(--ems-surface-alt);
+  --el-table-header-text-color: var(--ems-text-secondary);
+  --el-table-row-hover-bg-color: var(--ems-surface-hover);
+  --el-table-text-color: var(--ems-text);
+  font-size: var(--ems-text-sm);
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+  height: 44px;
+}
+
+.el-table td.el-table__cell {
+  height: 48px;
+}
+
+.el-table .cell {
+  padding-left: var(--ems-space-3);
+  padding-right: var(--ems-space-3);
+}
+
+.el-form-item__label {
+  color: var(--ems-text-secondary);
+  font-weight: 500;
+}
+
+/* 筛选表单：与 SearchPanel 组件保持一致的卡片化外观 */
+.filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: var(--ems-space-2);
+  margin-bottom: var(--ems-space-4);
+  padding: var(--ems-space-4);
+  background-color: var(--ems-surface);
+  border: 1px solid var(--ems-border);
+  border-radius: var(--ems-radius-md);
+}
+
+.filter-form .el-form-item {
+  margin-right: var(--ems-space-4);
+  margin-bottom: 0;
+}
+
+.el-input__wrapper,
+.el-select__wrapper {
+  border-radius: var(--ems-radius-sm);
+}
+
+.el-button {
+  font-weight: 500;
+}
+
+.el-tag {
+  border-radius: var(--ems-radius-xs);
+  font-weight: 500;
+}
+
+.el-dialog {
+  border-radius: var(--ems-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--ems-shadow-pop);
+}
+
+.el-dialog__header {
+  padding: var(--ems-space-5) var(--ems-space-6) var(--ems-space-4);
+  border-bottom: 1px solid var(--ems-border-light);
+  margin-right: 0;
+}
+
+.el-dialog__title {
+  font-size: var(--ems-text-lg);
+  font-weight: 600;
+  color: var(--ems-text);
+}
+
+.el-dialog__body {
+  padding: var(--ems-space-6);
+}
+
+.el-dialog__footer {
+  padding: var(--ems-space-4) var(--ems-space-6);
+  border-top: 1px solid var(--ems-border-light);
+}
+
+.el-pagination {
+  --el-pagination-button-bg-color: var(--ems-surface);
+  font-weight: 500;
+}
+
+.el-tree {
+  background-color: transparent;
+  color: var(--ems-text);
+}
+
+.el-tree-node__content {
+  border-radius: var(--ems-radius-sm);
+  transition: background-color var(--ems-transition);
+}
+
+.el-empty__description p {
+  color: var(--ems-text-muted);
+}
+
+.el-message-box {
+  border-radius: var(--ems-radius-lg);
+}
+
+.el-message-box__header {
+  padding: var(--ems-space-5) var(--ems-space-6) var(--ems-space-3);
+}
+
+.el-message-box__content {
+  padding: var(--ems-space-3) var(--ems-space-6);
+}
+
+.el-message-box__btns {
+  padding: var(--ems-space-3) var(--ems-space-6) var(--ems-space-5);
+}
+
+/* 路由切换过渡 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.16s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }

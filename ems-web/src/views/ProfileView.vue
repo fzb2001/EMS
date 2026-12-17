@@ -1,5 +1,7 @@
 <template>
   <div class="page-container">
+    <PageHeader title="个人中心" description="查看个人信息并修改登录密码" />
+
     <el-row :gutter="16">
       <el-col :span="12">
         <el-card shadow="never">
@@ -54,6 +56,7 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 

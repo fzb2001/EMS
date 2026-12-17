@@ -1,13 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <span class="card-title">用户管理</span>
-          <el-button type="primary" :icon="Plus" @click="openCreate">新增用户</el-button>
-        </div>
-      </template>
+    <PageHeader title="用户管理" description="维护账号、角色、车间与启停状态">
+      <el-button type="primary" :icon="Plus" @click="openCreate">新增用户</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" :model="filters" class="filter-form" @submit.prevent>
         <el-form-item label="关键字">
           <el-input
@@ -62,9 +59,7 @@
         </el-table-column>
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">
-              {{ row.status === 1 ? '启用' : '停用' }}
-            </el-tag>
+            <StatusTag :tone="row.status === 1 ? 'success' : 'neutral'" :value="row.status === 1 ? '启用' : '停用'" />
           </template>
         </el-table-column>
         <el-table-column label="操作" width="280" fixed="right">
@@ -161,6 +156,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
@@ -445,12 +442,12 @@ onMounted(async () => {
 }
 
 .muted {
-  color: #a8abb2;
+  color: var(--ems-text-muted);
 }
 
 .form-tip {
   margin-left: 10px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 </style>

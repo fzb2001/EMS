@@ -10,7 +10,7 @@
             <div class="title-row">
               <span class="detail-title">{{ detail.name }}</span>
               <el-tag effect="plain">{{ detail.code }}</el-tag>
-              <el-tag :type="statusTagType(detail.status)">{{ detail.statusLabel }}</el-tag>
+              <StatusTag category="equipment" :value="detail.status" :label="detail.statusLabel" />
               <el-tag v-if="detail.manualMaintenance" type="warning">待恢复确认</el-tag>
             </div>
           </div>
@@ -64,7 +64,7 @@
               <el-descriptions-item label="制造商">{{ detail.manufacturer || '—' }}</el-descriptions-item>
               <el-descriptions-item label="购置日期">{{ detail.purchaseDate || '—' }}</el-descriptions-item>
               <el-descriptions-item label="设备状态">
-                <el-tag size="small" :type="statusTagType(detail.status)">{{ detail.statusLabel }}</el-tag>
+                <StatusTag category="equipment" :value="detail.status" :label="detail.statusLabel" />
               </el-descriptions-item>
               <el-descriptions-item label="待恢复确认">
                 <el-tag v-if="detail.manualMaintenance" size="small" type="warning">是</el-tag>
@@ -150,7 +150,7 @@
                   >
                     {{ item.orderTypeLabel }}
                   </el-tag>
-                  <el-tag size="small" :type="historyStatusTagType(item.status)">{{ item.statusLabel }}</el-tag>
+                  <StatusTag category="workorder" :value="item.status" :label="item.statusLabel" />
                   <el-tag v-if="item.overdue" size="small" type="danger" effect="dark">超时</el-tag>
                   <el-tag v-if="item.shortageFlag" size="small" type="warning">缺件</el-tag>
                 </div>
@@ -219,6 +219,7 @@ import { ElMessage } from 'element-plus'
 import { ArrowLeft, Edit } from '@element-plus/icons-vue'
 import { changeEquipmentStatus, fetchEquipmentHistory, getEquipment } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
+import StatusTag from '@/components/StatusTag.vue'
 import EquipmentFormDialog from '@/views/equipment/EquipmentFormDialog.vue'
 import type { Equipment, EquipmentHistoryItem, EquipmentStatusValue } from '@/types'
 
@@ -246,21 +247,6 @@ function formatDateTime(value: string | null | undefined): string {
     return '—'
   }
   return value.replace('T', ' ')
-}
-
-function statusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
-  switch (status) {
-    case 'RUNNING':
-      return 'success'
-    case 'MAINTENANCE':
-      return 'warning'
-    case 'STOPPED':
-      return 'info'
-    case 'SCRAPPED':
-      return 'danger'
-    default:
-      return 'primary'
-  }
 }
 
 function activeBlockReason(): string {
@@ -357,25 +343,6 @@ function historyTimelineType(status: string): 'primary' | 'success' | 'warning' 
   }
 }
 
-function historyStatusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
-  switch (status) {
-    case 'PENDING':
-      return 'info'
-    case 'ASSIGNED':
-      return 'primary'
-    case 'IN_PROGRESS':
-      return 'warning'
-    case 'WAITING_CONFIRM':
-      return 'primary'
-    case 'CLOSED':
-      return 'success'
-    case 'CANCELLED':
-      return 'info'
-    default:
-      return 'primary'
-  }
-}
-
 /** 历史工单是否可跳转详情：管理员/设备管理员/本车间操作员均可；技术员仅本人指派的工单 */
 function canOpenOrder(item: EquipmentHistoryItem): boolean {
   if (auth.role === 'TECHNICIAN') {
@@ -446,7 +413,7 @@ onMounted(loadDetail)
 .detail-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--ems-text);
 }
 
 .header-actions {
@@ -478,12 +445,12 @@ onMounted(loadDetail)
 .muted-tip {
   margin: 10px 0 0;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .confirm-text {
   margin: 0 0 14px;
-  color: #606266;
+  color: var(--ems-text-secondary);
   line-height: 1.7;
 }
 
@@ -522,7 +489,7 @@ onMounted(loadDetail)
 .history-desc {
   margin-top: 6px;
   font-size: 13px;
-  color: #303133;
+  color: var(--ems-text);
   line-height: 1.6;
 }
 
@@ -532,13 +499,13 @@ onMounted(loadDetail)
   gap: 4px 16px;
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .history-action {
   margin-top: 4px;
   font-size: 12px;
-  color: #606266;
+  color: var(--ems-text-secondary);
   line-height: 1.6;
 }
 </style>

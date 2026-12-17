@@ -1,18 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">备件台账</span>
-            <span class="card-sub">
-              {{ canManage ? '维护备件、库存调整与流水' : '备件库存只读视图' }}
-            </span>
-          </div>
-          <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreate">新增备件</el-button>
-        </div>
-      </template>
+    <PageHeader title="备件台账" :description="canManage ? '维护备件、库存调整与流水' : '备件库存只读视图'">
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreate">新增备件</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" class="filter-form" @submit.prevent>
         <el-form-item label="关键字">
           <el-input
@@ -45,8 +37,8 @@
         <el-table-column label="当前库存" width="110" align="center">
           <template #default="{ row }">
             <span :class="{ 'low-stock': row.lowStock }">{{ row.stockQty }}</span>
-            <el-tag v-if="row.stockQty === 0" size="small" type="danger" class="stock-tag">缺货</el-tag>
-            <el-tag v-else-if="row.lowStock" size="small" type="warning" class="stock-tag">低库存</el-tag>
+            <StatusTag v-if="row.stockQty === 0" tone="danger" value="缺货" class="stock-tag" />
+            <StatusTag v-else-if="row.lowStock" tone="warning" value="低库存" class="stock-tag" />
           </template>
         </el-table-column>
         <el-table-column prop="safetyStock" label="安全库存" width="100" align="center" />
@@ -161,7 +153,7 @@
         <el-table-column prop="createdAt" label="时间" width="165" />
         <el-table-column label="类型" width="80" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="logTagType(row.changeType)">{{ row.changeTypeLabel }}</el-tag>
+            <StatusTag :tone="logTagType(row.changeType)" :value="row.changeTypeLabel" />
           </template>
         </el-table-column>
         <el-table-column prop="quantity" label="变动数量" width="90" align="center" />
@@ -193,6 +185,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
@@ -481,7 +475,7 @@ onMounted(loadData)
 .card-sub {
   margin-left: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-weight: 400;
 }
 
@@ -496,7 +490,7 @@ onMounted(loadData)
 }
 
 .low-stock {
-  color: #e6a23c;
+  color: var(--ems-warning);
   font-weight: 600;
 }
 
@@ -505,7 +499,7 @@ onMounted(loadData)
 }
 
 .muted {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -515,7 +509,7 @@ onMounted(loadData)
 
 .form-error {
   margin-left: 90px;
-  color: #f56c6c;
+  color: var(--ems-danger);
   font-size: 12px;
 }
 </style>

@@ -1,18 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">工单查询</span>
-            <span class="card-sub">
-              {{ scopeText }}
-            </span>
-          </div>
-          <el-button :icon="Refresh" @click="loadData">刷新</el-button>
-        </div>
-      </template>
+    <PageHeader title="工单查询" :description="scopeText">
+      <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-form :inline="true" :model="filters" class="filter-form" @submit.prevent>
         <el-form-item label="工单号">
           <el-input v-model="filters.orderNo" placeholder="GD-..." clearable style="width: 170px" @keyup.enter="onSearch" />
@@ -106,16 +98,12 @@
         </el-table-column>
         <el-table-column prop="priority" label="优先级" width="110" align="center" sortable="custom">
           <template #default="{ row }">
-            <el-tag size="small" :type="priorityTagType(row.priority)">
-              {{ row.priorityLabel || metaStore.labelOf('priority', row.priority) }}
-            </el-tag>
+            <StatusTag category="priority" :value="row.priority" :label="row.priorityLabel || metaStore.labelOf('priority', row.priority)" />
           </template>
         </el-table-column>
         <el-table-column label="状态" width="140" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="statusTagType(row.status)">
-              {{ row.statusLabel || metaStore.labelOf('workOrderStatus', row.status) }}
-            </el-tag>
+            <StatusTag category="workorder" :value="row.status" :label="row.statusLabel || metaStore.labelOf('workOrderStatus', row.status)" />
             <el-tag v-if="displayOverdue(row)" size="small" type="danger" effect="dark" class="overdue-tag">
               超时
             </el-tag>
@@ -199,6 +187,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -286,31 +276,6 @@ onUnmounted(() => {
 
 function displayOverdue(row: WorkOrderItem): boolean {
   return isOverdue(row, nowMs.value)
-}
-
-function statusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | 'primary' {
-  switch (status) {
-    case 'PENDING':
-      return 'info'
-    case 'ASSIGNED':
-      return 'primary'
-    case 'IN_PROGRESS':
-      return 'warning'
-    case 'WAITING_CONFIRM':
-      return 'primary'
-    case 'CLOSED':
-      return 'success'
-    case 'CANCELLED':
-      return 'info'
-    default:
-      return 'primary'
-  }
-}
-
-function priorityTagType(priority: string): 'danger' | 'primary' | 'info' {
-  if (priority === 'URGENT') return 'danger'
-  if (priority === 'NORMAL') return 'primary'
-  return 'info'
 }
 
 function rowClassName({ row }: { row: WorkOrderItem }): string {
@@ -487,7 +452,7 @@ async function submitAssign() {
 
 .card-sub {
   margin-left: 10px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
@@ -501,12 +466,12 @@ async function submitAssign() {
 
 .equipment-code {
   margin-left: 6px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
 .fault-desc {
-  color: #606266;
+  color: var(--ems-text-secondary);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -515,7 +480,7 @@ async function submitAssign() {
 }
 
 .overdue-icon {
-  color: #f56c6c;
+  color: var(--ems-danger);
   font-size: 16px;
 }
 
@@ -524,11 +489,11 @@ async function submitAssign() {
 }
 
 :deep(.el-table .overdue-row) {
-  --el-table-tr-bg-color: #fef0f0;
+  --el-table-tr-bg-color: var(--ems-danger-soft);
 }
 
 :deep(.el-table .overdue-row td.el-table__cell) {
-  background-color: #fef0f0;
+  background-color: var(--ems-danger-soft);
 }
 
 .pagination {

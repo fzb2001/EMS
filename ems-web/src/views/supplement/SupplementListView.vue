@@ -1,16 +1,10 @@
 <template>
   <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <span class="card-title">补充报修</span>
-            <span class="card-sub">待我处理（主报修人待同意 + 可代行）与全部记录</span>
-          </div>
-          <el-button :icon="Refresh" @click="refreshAll">刷新</el-button>
-        </div>
-      </template>
+    <PageHeader title="补充报修" description="待我处理（主报修人待同意 + 可代行）与全部记录">
+      <el-button :icon="Refresh" @click="refreshAll">刷新</el-button>
+    </PageHeader>
 
+    <el-card shadow="never">
       <el-tabs v-model="activeTab" @tab-change="onTabChange">
         <el-tab-pane name="pending">
           <template #label>
@@ -23,7 +17,7 @@
                 <div class="pending-head">
                   <div class="pending-title">
                     <span class="supplement-no">{{ item.supplementNo }}</span>
-                    <el-tag size="small" type="warning">{{ item.statusLabel }}</el-tag>
+                    <StatusTag category="supplement" :value="item.status" :label="item.statusLabel" />
                     <el-tag v-if="item.canProxy" size="small" type="warning" effect="dark">代行处理</el-tag>
                     <span v-if="item.proxyReason" class="proxy-reason">{{ proxyText(item.proxyReason) }}</span>
                   </div>
@@ -118,9 +112,9 @@
                   content="原工单已关闭或取消"
                   placement="top"
                 >
-                  <el-tag size="small" type="info" class="invalid-tag">{{ row.statusLabel }}</el-tag>
+                  <StatusTag category="supplement" :value="row.status" :label="row.statusLabel" class="invalid-tag" />
                 </el-tooltip>
-                <el-tag v-else size="small" :type="statusTagType(row.status)">{{ row.statusLabel }}</el-tag>
+                <StatusTag v-else category="supplement" :value="row.status" :label="row.statusLabel" />
               </template>
             </el-table-column>
             <el-table-column label="处理人" width="150">
@@ -203,6 +197,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -230,22 +226,6 @@ const query = reactive({ pageNum: 1, pageSize: 10 })
 const filters = reactive({ status: '' as SupplementStatusValue | '', keyword: '' })
 const detailVisible = ref(false)
 const current = ref<SupplementRecord | null>(null)
-
-function statusTagType(status: string): 'warning' | 'success' | 'danger' | 'info' | 'primary' {
-  switch (status) {
-    case 'PENDING_APPROVAL':
-      return 'warning'
-    case 'MERGED':
-      return 'success'
-    case 'REJECTED':
-      return 'danger'
-    case 'WITHDRAWN':
-    case 'INVALID':
-      return 'info'
-    default:
-      return 'primary'
-  }
-}
 
 function proxyText(reason: string): string {
   return reason === 'REPORTER_INACTIVE' ? '主报修人已停用' : '主报修人超过 4 小时未处理'
@@ -418,7 +398,7 @@ onMounted(() => {
 .card-sub {
   margin-left: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   font-weight: 400;
 }
 
@@ -442,11 +422,11 @@ onMounted(() => {
 }
 
 .pending-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--ems-border-light);
   border-radius: 8px;
   padding: 14px 16px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--ems-surface);
 }
 
 .pending-head {
@@ -470,12 +450,12 @@ onMounted(() => {
 
 .proxy-reason {
   font-size: 12px;
-  color: #e6a23c;
+  color: var(--ems-warning);
 }
 
 .waiting {
   font-size: 12px;
-  color: #909399;
+  color: var(--ems-text-muted);
   white-space: nowrap;
 }
 
@@ -485,16 +465,16 @@ onMounted(() => {
   gap: 16px;
   margin-top: 10px;
   font-size: 13px;
-  color: #606266;
+  color: var(--ems-text-secondary);
 }
 
 .pending-desc {
   margin-top: 10px;
   padding: 10px 12px;
-  background: #f5f7fa;
+  background: var(--ems-surface-hover);
   border-radius: 6px;
   line-height: 1.7;
-  color: #303133;
+  color: var(--ems-text);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -518,16 +498,16 @@ onMounted(() => {
   width: 72px;
   height: 72px;
   border-radius: 6px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--ems-border-light);
 }
 
 .muted {
-  color: #909399;
+  color: var(--ems-text-muted);
   font-size: 12px;
 }
 
 .invalid-tag {
-  color: #909399;
+  color: var(--ems-text-muted);
 }
 
 .proxy-tag {
