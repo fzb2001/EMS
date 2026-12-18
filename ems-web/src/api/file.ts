@@ -8,3 +8,8 @@ export function uploadImage(file: File): Promise<UploadResult> {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
 }
+
+/** 经鉴权接口读取报修/补充报修照片（path 为 /uploads/ 之后的相对路径） */
+export function fetchPhotoBlob(path: string): Promise<Blob> {
+  return http.get<Blob>('/files/photo', { path }, { responseType: 'blob' })
+}

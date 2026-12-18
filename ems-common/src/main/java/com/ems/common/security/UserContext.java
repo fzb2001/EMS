@@ -5,8 +5,8 @@ import com.ems.common.enums.Role;
 import java.util.Objects;
 
 /**
- * 当前登录用户上下文：JWT 解析后写入 ThreadLocal，请求结束清理。
- * 字段与 JWT 载荷一一对应：userId(sub)、role、deptId、isSupervisor。
+ * 当前登录用户上下文：鉴权拦截器校验 JWT + Redis 会话后，用会话中的最新权限写入 ThreadLocal，请求结束清理。
+ * 权限字段（role/deptId）来自 Redis 会话快照，不再作为 JWT 可信载荷；sessionId 用于退出时撤销当前会话。
  */
 public final class UserContext {
 
@@ -15,13 +15,17 @@ public final class UserContext {
     private final Long userId;
     private final Role role;
     private final Long deptId;
-    private final boolean supervisor;
+    private final String sessionId;
 
-    public UserContext(Long userId, Role role, Long deptId, boolean supervisor) {
+    public UserContext(Long userId, Role role, Long deptId) {
+        this(userId, role, deptId, null);
+    }
+
+    public UserContext(Long userId, Role role, Long deptId, String sessionId) {
         this.userId = userId;
         this.role = role;
         this.deptId = deptId;
-        this.supervisor = supervisor;
+        this.sessionId = sessionId;
     }
 
     public Long getUserId() {
@@ -36,13 +40,13 @@ public final class UserContext {
         return deptId;
     }
 
-    public boolean isSupervisor() {
-        return supervisor;
+    public String getSessionId() {
+        return sessionId;
     }
 
-    /** 是否同时具备生产主管身份（OPERATOR + isSupervisor）。 */
+    /** 是否为生产主管（独立角色）。 */
     public boolean isProductionSupervisor() {
-        return role == Role.OPERATOR && supervisor;
+        return role == Role.PRODUCTION_SUPERVISOR;
     }
 
     public static void set(UserContext context) {
@@ -69,20 +73,20 @@ public final class UserContext {
         if (!(o instanceof UserContext that)) {
             return false;
         }
-        return supervisor == that.supervisor
-                && Objects.equals(userId, that.userId)
+        return Objects.equals(userId, that.userId)
                 && role == that.role
-                && Objects.equals(deptId, that.deptId);
+                && Objects.equals(deptId, that.deptId)
+                && Objects.equals(sessionId, that.sessionId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(userId, role, deptId, supervisor);
+        return Objects.hash(userId, role, deptId, sessionId);
     }
 
     @Override
     public String toString() {
         return "UserContext{userId=" + userId + ", role=" + role + ", deptId=" + deptId
-                + ", supervisor=" + supervisor + '}';
+                + ", sessionId=" + sessionId + '}';
     }
 }

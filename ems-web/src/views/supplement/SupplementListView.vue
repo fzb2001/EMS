@@ -37,11 +37,11 @@
                 <div class="pending-desc">{{ item.supplementDesc }}</div>
                 <div v-if="item.photos.length" class="photo-list">
                   <el-image
-                    v-for="(photo, index) in item.photos"
+                    v-for="photo in item.photos"
                     :key="photo"
-                    :src="photo"
-                    :preview-src-list="item.photos"
-                    :initial-index="index"
+                    :src="urlOf(photo)"
+                    :preview-src-list="previewList(item.photos)"
+                    :initial-index="previewIndex(item.photos, photo)"
                     fit="cover"
                     class="photo-thumb"
                     preview-teleported
@@ -178,11 +178,11 @@
           <el-descriptions-item v-if="current.photos.length" label="照片" :span="2">
             <div class="photo-list">
               <el-image
-                v-for="(photo, index) in current.photos"
+                v-for="photo in current.photos"
                 :key="photo"
-                :src="photo"
-                :preview-src-list="current.photos"
-                :initial-index="index"
+                :src="urlOf(photo)"
+                :preview-src-list="previewList(current.photos)"
+                :initial-index="previewIndex(current.photos, photo)"
                 fit="cover"
                 class="photo-thumb"
                 preview-teleported
@@ -209,6 +209,7 @@ import {
   rejectSupplement,
   withdrawSupplement
 } from '@/api/supplement'
+import { usePhotoUrls } from '@/composables/usePhotoUrls'
 import { useMetaStore } from '@/stores/meta'
 import type { SupplementRecord, SupplementStatusValue } from '@/types'
 
@@ -226,6 +227,7 @@ const query = reactive({ pageNum: 1, pageSize: 10 })
 const filters = reactive({ status: '' as SupplementStatusValue | '', keyword: '' })
 const detailVisible = ref(false)
 const current = ref<SupplementRecord | null>(null)
+const { urlOf, previewList, previewIndex } = usePhotoUrls()
 
 function proxyText(reason: string): string {
   return reason === 'REPORTER_INACTIVE' ? '主报修人已停用' : '主报修人超过 4 小时未处理'

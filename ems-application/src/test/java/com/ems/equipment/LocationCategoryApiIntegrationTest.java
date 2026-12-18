@@ -122,10 +122,11 @@ class LocationCategoryApiIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.data.sortOrder").value(9))
                 .andExpect(jsonPath("$.data.level").value(1));
 
+        // ADMIN 拥有全部业务权限，可修改位置
         mockMvc.perform(put("/api/locations/" + root).header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("name", "管理员不可改", "sortOrder", 1))))
-                .andExpect(status().isForbidden());
+                        .content(json(Map.of("name", "管理员更新", "sortOrder", 1))))
+                .andExpect(status().isOk());
 
         mockMvc.perform(put("/api/locations/999999").header("Authorization", bearer(equip))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -249,8 +250,9 @@ class LocationCategoryApiIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("该分类下存在设备，无法删除"));
 
-        // 非设备管理员不可写
+        // ADMIN 拥有全部业务权限，可删除分类（此处因分类下有设备仍为 400）
         mockMvc.perform(delete("/api/categories/" + child).header("Authorization", bearer(admin)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("该分类下存在设备，无法删除"));
     }
 }

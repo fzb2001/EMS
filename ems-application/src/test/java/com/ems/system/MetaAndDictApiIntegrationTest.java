@@ -42,7 +42,7 @@ class MetaAndDictApiIntegrationTest extends IntegrationTestSupport {
         String body = mockMvc.perform(get("/api/meta/enums").header("Authorization", bearer(op)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.role.length()").value(4))
+                .andExpect(jsonPath("$.data.role.length()").value(5))
                 .andExpect(jsonPath("$.data.equipmentStatus.length()").value(4))
                 .andExpect(jsonPath("$.data.workOrderStatus.length()").value(6))
                 .andExpect(jsonPath("$.data.priority.length()").value(3))

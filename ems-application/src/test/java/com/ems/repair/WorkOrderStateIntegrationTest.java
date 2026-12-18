@@ -181,9 +181,8 @@ class WorkOrderStateIntegrationTest extends IntegrationTestSupport {
         payload.remove("assigneeId");
         postAction(equip, "/api/work-orders/" + pendingOrder + "/assign", payload, status().isBadRequest());
         payload.put("assigneeId", tech01.getId());
-        // 非设备管理员不可派工
+        // 非设备管理员/非 ADMIN 不可派工；ADMIN 拥有全部业务权限
         postAction(op01, "/api/work-orders/" + pendingOrder + "/assign", payload, status().isForbidden());
-        postAction(admin, "/api/work-orders/" + pendingOrder + "/assign", payload, status().isForbidden());
         postAction(equip, "/api/work-orders/99999999/assign", payload, status().isNotFound());
     }
 
@@ -278,10 +277,9 @@ class WorkOrderStateIntegrationTest extends IntegrationTestSupport {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("reason", "设备误报，实际正常");
 
-        // 非报修人且非设备管理员 403
+        // 非报修人且非设备管理员 403（ADMIN 拥有全部业务权限，不在此列）
         postAction(op02, "/api/work-orders/" + orderId + "/cancel", payload, status().isForbidden());
         postAction(tech01, "/api/work-orders/" + orderId + "/cancel", payload, status().isForbidden());
-        postAction(admin, "/api/work-orders/" + orderId + "/cancel", payload, status().isForbidden());
 
         // 缺少取消原因 400
         MvcResult noReason = postAction(op01, "/api/work-orders/" + orderId + "/cancel", Map.of(),
@@ -394,7 +392,7 @@ class WorkOrderStateIntegrationTest extends IntegrationTestSupport {
         RpWorkOrder stale = workOrderMapper.selectById(orderId);
         // 模拟并发：另一事务已先更新版本
         jdbcTemplate.update("UPDATE rp_work_order SET version = version + 1 WHERE id=?", orderId);
-        UserContext techContext = new UserContext(tech01.getId(), Role.TECHNICIAN, repairDept, false);
+        UserContext techContext = new UserContext(tech01.getId(), Role.TECHNICIAN, repairDept);
         assertThatThrownBy(() -> stateService.applyTransition(stale, WorkOrderAction.ACCEPT, techContext, null,
                 WorkOrderStatus.IN_PROGRESS, null))
                 .isInstanceOf(BizException.class)

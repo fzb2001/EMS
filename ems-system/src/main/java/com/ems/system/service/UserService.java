@@ -3,6 +3,7 @@ package com.ems.system.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ems.common.enums.Role;
+import com.ems.common.security.SessionService;
 import com.ems.common.web.BizException;
 import com.ems.common.web.PageResult;
 import com.ems.system.dto.UserCreateRequest;
@@ -17,9 +18,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
-
-import java.util.Objects;
 
 /**
  * T08 用户管理：分页查询、新增、修改、启停、重置密码、逻辑删除（有活动工单时拒绝）。
@@ -32,15 +33,18 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserAssembler assembler;
     private final ObjectProvider<UserActiveWorkOrderChecker> activeOrderCheckers;
+    private final SessionService sessionService;
 
     public UserService(SysUserMapper userMapper, SysDepartmentMapper departmentMapper,
                        PasswordEncoder passwordEncoder, UserAssembler assembler,
-                       ObjectProvider<UserActiveWorkOrderChecker> activeOrderCheckers) {
+                       ObjectProvider<UserActiveWorkOrderChecker> activeOrderCheckers,
+                       SessionService sessionService) {
         this.userMapper = userMapper;
         this.departmentMapper = departmentMapper;
         this.passwordEncoder = passwordEncoder;
         this.assembler = assembler;
         this.activeOrderCheckers = activeOrderCheckers;
+        this.sessionService = sessionService;
     }
 
     public PageResult<UserVO> page(int pageNum, int pageSize, String keyword, Role role, Long deptId, Integer status) {
@@ -77,8 +81,7 @@ public class UserService {
             throw BizException.conflict("用户名已存在");
         }
         Role role = request.role();
-        boolean supervisor = Boolean.TRUE.equals(request.isSupervisor());
-        validateCombination(role, request.deptId(), supervisor);
+        validateCombination(role, request.deptId());
 
         String rawPassword = StringUtils.hasText(request.password())
                 ? request.password() : AuthService.DEFAULT_PASSWORD;
@@ -91,7 +94,6 @@ public class UserService {
         user.setPhone(request.phone());
         user.setRole(role.name());
         user.setDeptId(request.deptId());
-        user.setIsSupervisor(role == Role.OPERATOR && supervisor ? 1 : 0);
         user.setStatus(1);
         user.setDeleted(0);
         userMapper.insert(user);
@@ -102,8 +104,7 @@ public class UserService {
     public UserVO update(Long id, UserUpdateRequest request) {
         SysUser existing = requireUser(id);
         Role role = request.role();
-        boolean supervisor = Boolean.TRUE.equals(request.isSupervisor());
-        validateCombination(role, request.deptId(), supervisor);
+        validateCombination(role, request.deptId());
 
         SysUser update = new SysUser();
         update.setId(existing.getId());
@@ -111,8 +112,9 @@ public class UserService {
         update.setPhone(request.phone());
         update.setRole(role.name());
         update.setDeptId(request.deptId());
-        update.setIsSupervisor(role == Role.OPERATOR && supervisor ? 1 : 0);
         userMapper.updateById(update);
+        // 角色或部门发生变化：事务提交成功后撤销该用户全部会话
+        revokeSessionsAfterCommit(id);
         return get(id);
     }
 
@@ -123,6 +125,8 @@ public class UserService {
         update.setId(id);
         update.setStatus(status);
         userMapper.updateById(update);
+        // 启用状态变化：事务提交成功后撤销该用户全部会话
+        revokeSessionsAfterCommit(id);
     }
 
     @Transactional
@@ -143,6 +147,7 @@ public class UserService {
             throw BizException.badRequest("该用户存在未完成工单，无法删除");
         }
         userMapper.deleteById(id);
+        revokeSessionsAfterCommit(id);
     }
 
     public boolean hasUsersInDept(Long deptId) {
@@ -157,9 +162,10 @@ public class UserService {
         return user;
     }
 
-    private void validateCombination(Role role, Long deptId, boolean supervisor) {
-        if ((role == Role.TECHNICIAN || role == Role.OPERATOR) && deptId == null) {
-            throw BizException.badRequest("生产人员与维修技术人员必须选择所属车间");
+    private void validateCombination(Role role, Long deptId) {
+        if ((role == Role.TECHNICIAN || role == Role.OPERATOR || role == Role.PRODUCTION_SUPERVISOR)
+                && deptId == null) {
+            throw BizException.badRequest("生产人员、生产主管与维修技术人员必须选择所属车间");
         }
         if (deptId != null) {
             SysDepartment dept = departmentMapper.selectById(deptId);
@@ -167,10 +173,19 @@ public class UserService {
                 throw BizException.badRequest("所属车间不存在");
             }
         }
-        if (supervisor && role != Role.OPERATOR) {
-            throw BizException.badRequest("仅生产人员可设置为主管");
+    }
+
+    /** 数据库事务提交成功后再撤销会话；无事务时立即撤销。 */
+    private void revokeSessionsAfterCommit(Long userId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sessionService.revokeAllUserSessions(userId);
+                }
+            });
+        } else {
+            sessionService.revokeAllUserSessions(userId);
         }
-        // ADMIN / EQUIP_MANAGER 的 isSupervisor 标记固定为 0
-        Objects.requireNonNull(role);
     }
 }

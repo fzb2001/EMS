@@ -1,7 +1,5 @@
 package com.ems.system.vo;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import java.time.LocalDateTime;
 
 public record UserVO(
@@ -13,7 +11,6 @@ public record UserVO(
         String roleLabel,
         Long deptId,
         String deptName,
-        @JsonProperty("isSupervisor") boolean isSupervisor,
         Integer status,
         LocalDateTime createdAt) {
 }

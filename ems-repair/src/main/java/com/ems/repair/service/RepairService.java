@@ -86,7 +86,8 @@ public class RepairService {
         if (equipmentStatus == EquipmentStatus.STOPPED || equipmentStatus == EquipmentStatus.SCRAPPED) {
             throw BizException.badRequest("该设备已停用/报废，无法报修");
         }
-        if (user.getRole() == Role.OPERATOR && !Objects.equals(equipment.getDeptId(), user.getDeptId())) {
+        if ((user.getRole() == Role.OPERATOR || user.getRole() == Role.PRODUCTION_SUPERVISOR)
+                && !Objects.equals(equipment.getDeptId(), user.getDeptId())) {
             throw BizException.forbidden("无权为其他车间的设备报修");
         }
 

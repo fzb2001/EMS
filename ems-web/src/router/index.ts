@@ -5,7 +5,7 @@ import { resolveNavigation } from '@/router/guard'
 import { useAuthStore } from '@/stores/auth'
 import type { Role } from '@/types'
 
-const ALL_ROLES: Role[] = ['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR']
+const ALL_ROLES: Role[] = ['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR', 'PRODUCTION_SUPERVISOR']
 const menuRoutes = collectMenuRoutes()
 const ALL_MENU_ROLES = ALL_ROLES
 

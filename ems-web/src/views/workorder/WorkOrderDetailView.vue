@@ -90,11 +90,11 @@
                 <el-descriptions-item v-if="detail.request.photos.length" label="现场照片" :span="2">
                   <div class="photo-list">
                     <el-image
-                      v-for="(photo, index) in detail.request.photos"
+                      v-for="photo in detail.request.photos"
                       :key="photo"
-                      :src="photo"
-                      :preview-src-list="detail.request.photos"
-                      :initial-index="index"
+                      :src="urlOf(photo)"
+                      :preview-src-list="previewList(detail.request.photos)"
+                      :initial-index="previewIndex(detail.request.photos, photo)"
                       fit="cover"
                       class="photo-thumb"
                       preview-teleported
@@ -489,6 +489,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
 import { isOverdue } from '@/utils/workorder'
+import { usePhotoUrls } from '@/composables/usePhotoUrls'
 import type { Part, PriorityValue, UserOption, WorkOrderDetail } from '@/types'
 
 const route = useRoute()
@@ -498,6 +499,7 @@ const metaStore = useMetaStore()
 
 const loading = ref(false)
 const detail = ref<WorkOrderDetail | null>(null)
+const { urlOf, previewList, previewIndex } = usePhotoUrls()
 const errorMessage = ref('')
 const technicians = ref<UserOption[]>([])
 const parts = ref<Part[]>([])
@@ -513,8 +515,7 @@ const isReporter = computed(
 )
 const isSupervisorOfDept = computed(
   () =>
-    auth.role === 'OPERATOR' &&
-    Boolean(auth.user?.isSupervisor) &&
+    auth.role === 'PRODUCTION_SUPERVISOR' &&
     detail.value?.deptId != null &&
     detail.value?.deptId === auth.user?.deptId
 )

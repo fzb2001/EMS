@@ -259,7 +259,7 @@ public class WorkOrderService {
     public WorkOrderBriefVO cancelOrder(Long orderId, String reason, Boolean equipmentRestored, UserContext user) {
         RpWorkOrder order = requireOrder(orderId);
         RpRequest request = findRequest(order.getRequestId());
-        boolean isManager = user.getRole() == Role.EQUIP_MANAGER;
+        boolean isManager = user.getRole() == Role.EQUIP_MANAGER || user.getRole() == Role.ADMIN;
         boolean isReporter = user.getRole() == Role.OPERATOR && request != null
                 && Objects.equals(request.getReporterId(), user.getUserId());
         if (!isManager && !isReporter) {
@@ -277,7 +277,7 @@ public class WorkOrderService {
         if (request == null) {
             throw BizException.notFound("报修单不存在");
         }
-        boolean isManager = user.getRole() == Role.EQUIP_MANAGER;
+        boolean isManager = user.getRole() == Role.EQUIP_MANAGER || user.getRole() == Role.ADMIN;
         boolean isReporter = user.getRole() == Role.OPERATOR
                 && Objects.equals(request.getReporterId(), user.getUserId());
         if (!isManager && !isReporter) {
@@ -366,7 +366,7 @@ public class WorkOrderService {
                                       UserContext user) {
         WorkOrderStatus current = WorkOrderStatus.valueOf(order.getStatus());
         boolean started = current == WorkOrderStatus.IN_PROGRESS || current == WorkOrderStatus.WAITING_CONFIRM;
-        boolean isManager = user.getRole() == Role.EQUIP_MANAGER;
+        boolean isManager = user.getRole() == Role.EQUIP_MANAGER || user.getRole() == Role.ADMIN;
         if (started && !isManager) {
             throw BizException.forbidden("仅设备管理员可取消已开工工单");
         }
@@ -462,11 +462,11 @@ public class WorkOrderService {
     }
 
     private void requireConfirmer(RpWorkOrder order, UserContext user) {
-        if (user.getRole() == Role.EQUIP_MANAGER) {
+        // ADMIN 拥有全部业务权限；设备主管可确认全部工单
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.EQUIP_MANAGER) {
             return;
         }
-        if (OrderType.FAULT.name().equals(order.getOrderType()) && user.getRole() == Role.OPERATOR
-                && user.isSupervisor()) {
+        if (OrderType.FAULT.name().equals(order.getOrderType()) && user.getRole() == Role.PRODUCTION_SUPERVISOR) {
             if (!Objects.equals(order.getDeptId(), user.getDeptId())) {
                 throw BizException.forbidden("无权确认其他车间的工单");
             }

@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'EQUIP_MANAGER' | 'TECHNICIAN' | 'OPERATOR'
+export type Role = 'ADMIN' | 'EQUIP_MANAGER' | 'TECHNICIAN' | 'OPERATOR' | 'PRODUCTION_SUPERVISOR'
 
 export interface UserInfo {
   id: number
@@ -9,7 +9,6 @@ export interface UserInfo {
   roleLabel: string
   deptId: number | null
   deptName: string | null
-  isSupervisor: boolean
   status?: number
   createdAt?: string
 }
@@ -66,7 +65,6 @@ export interface UserPayload {
   phone?: string
   role: Role
   deptId: number | null
-  isSupervisor: boolean
   password?: string
 }
 

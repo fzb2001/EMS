@@ -14,6 +14,5 @@ public record UserCreateRequest(
         @Size(max = 20, message = "手机号长度不能超过 20 位") String phone,
         @NotNull(message = "角色不能为空") Role role,
         Long deptId,
-        Boolean isSupervisor,
         String password) {
 }

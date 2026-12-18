@@ -41,8 +41,14 @@
         <div v-if="detail.photos.length" class="photo-block">
           <div class="h5-label">现场照片</div>
           <div class="h5-photo-grid">
-            <div v-for="(photo, index) in detail.photos" :key="photo" class="h5-photo-item">
-              <el-image :src="photo" :preview-src-list="detail.photos" :initial-index="index" fit="cover" preview-teleported />
+            <div v-for="photo in detail.photos" :key="photo" class="h5-photo-item">
+              <el-image
+                :src="urlOf(photo)"
+                :preview-src-list="previewList(detail.photos)"
+                :initial-index="previewIndex(detail.photos, photo)"
+                fit="cover"
+                preview-teleported
+              />
             </div>
           </div>
         </div>
@@ -102,6 +108,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { cancelRepair, getRepair } from '@/api/repair'
+import { usePhotoUrls } from '@/composables/usePhotoUrls'
 import type { RepairDetail } from '@/types'
 
 const route = useRoute()
@@ -110,6 +117,7 @@ const router = useRouter()
 const loading = ref(false)
 const detail = ref<RepairDetail | null>(null)
 const errorMessage = ref('')
+const { urlOf, previewList, previewIndex } = usePhotoUrls()
 
 onMounted(() => {
   loadData()

@@ -4,7 +4,7 @@
       <div class="welcome-title">{{ greeting }}，{{ auth.user?.realName }}</div>
       <div class="welcome-meta">
         <el-tag size="small">{{ auth.user?.roleLabel }}</el-tag>
-        <el-tag v-if="auth.user?.isSupervisor" size="small" type="warning">生产主管</el-tag>
+        <el-tag v-if="auth.user?.role === 'PRODUCTION_SUPERVISOR'" size="small" type="warning">生产主管</el-tag>
         <span v-if="auth.user?.deptName">所属：{{ auth.user.deptName }}</span>
         <span class="welcome-date">{{ today }}</span>
       </div>
@@ -200,12 +200,12 @@ async function loadTodoCards() {
       const [repairs, supplements, waitingConfirm] = await Promise.all([
         fetchMyRepairs(),
         fetchPendingSupplements(),
-        user.isSupervisor ? pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['WAITING_CONFIRM'] }) : Promise.resolve(null)
+        user.role === 'PRODUCTION_SUPERVISOR' ? pageWorkOrders({ pageNum: 1, pageSize: 1, status: ['WAITING_CONFIRM'] }) : Promise.resolve(null)
       ])
       const activeStatuses = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_CONFIRM']
       const processing = (item: RepairItem) => activeStatuses.includes(item.orderStatus || '')
       const cards: TodoCard[] = []
-      if (user.isSupervisor) {
+      if (user.role === 'PRODUCTION_SUPERVISOR') {
         cards.push(
           { label: '待我审批补充', count: supplements.length, hint: '本车间补充报修待处理', path: '/supplement/list' },
           {
@@ -223,7 +223,7 @@ async function loadTodoCards() {
         { label: '全部报修', count: repairs.length, hint: '本人提交的报修单', path: '/repair/list' },
         { label: '处理中', count: repairs.filter(processing).length, hint: '工单未进入终态', path: '/repair/list' }
       )
-      if (!user.isSupervisor) {
+      if (!(user.role === 'PRODUCTION_SUPERVISOR')) {
         cards.push(
           {
             label: '待确认',
@@ -309,10 +309,10 @@ const roleIntro = computed(() => {
       return '负责设备台账、值班排班、备件与工单调度，跟踪全厂维修进度与统计。'
     case 'TECHNICIAN':
       return '查看指派给自己的工单，接单、领用备件、报完成并跟踪待确认进度。'
+    case 'PRODUCTION_SUPERVISOR':
+      return '负责本车间维修工单的验收与打回，并查看本车间报修与生产进度。'
     case 'OPERATOR':
-      return user.isSupervisor
-        ? '可扫码报修并查看本车间工单进度，同时负责本车间维修工单的确认与驳回。'
-        : '可扫码报修并查看本车间报修与工单进度，未开工前可撤销误报。'
+      return '可扫码报修并查看本车间报修与工单进度，未开工前可撤销误报。'
     default:
       return ''
   }
@@ -345,9 +345,9 @@ const quickEntries = computed<QuickEntry[]>(() => {
       ]
     default:
       return [
-        { title: '工单查询', description: user.isSupervisor ? '本车间工单与确认/驳回' : '查看本车间工单进度', path: '/workorder/list', tag: '工单', icon: Tickets },
+        { title: '工单查询', description: user.role === 'PRODUCTION_SUPERVISOR' ? '本车间工单与确认/驳回' : '查看本车间工单进度', path: '/workorder/list', tag: '工单', icon: Tickets },
         { title: '报修单', description: '查看本车间/本人报修记录', path: '/repair/list', tag: '工单', icon: Document },
-        { title: '补充报修', description: user.isSupervisor ? '待我处理与代行同意' : '本车间补充报修进度', path: '/supplement/list', tag: '工单', icon: DocumentAdd },
+        { title: '补充报修', description: user.role === 'PRODUCTION_SUPERVISOR' ? '待我处理与代行同意' : '本车间补充报修进度', path: '/supplement/list', tag: '工单', icon: DocumentAdd },
         { title: '设备台账', description: '查看本车间设备（只读）', path: '/equipment/list', tag: '设备', icon: Monitor }
       ]
   }

@@ -10,9 +10,9 @@ export interface MenuItem {
   children?: MenuItem[]
 }
 
-const ALL_ROLES: Role[] = ['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR']
+const ALL_ROLES: Role[] = ['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR', 'PRODUCTION_SUPERVISOR']
 const MANAGER_AND_ADMIN: Role[] = ['EQUIP_MANAGER', 'ADMIN']
-const MANAGER_ADMIN_OPERATOR: Role[] = ['EQUIP_MANAGER', 'ADMIN', 'OPERATOR']
+const MANAGER_ADMIN_OPERATOR: Role[] = ['EQUIP_MANAGER', 'ADMIN', 'OPERATOR', 'PRODUCTION_SUPERVISOR']
 
 /**
  * 侧栏菜单与路由权限的唯一来源（对应《05 页面与交互设计》1.1 动态菜单按角色）。

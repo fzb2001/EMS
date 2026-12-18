@@ -104,7 +104,7 @@ public class WorkOrderController {
     }
 
     @PostMapping("/{id}/cancel")
-    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR})
+    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR, Role.PRODUCTION_SUPERVISOR})
     public Result<WorkOrderBriefVO> cancel(@PathVariable Long id,
                                            @Valid @RequestBody WorkOrderCancelRequest request) {
         return Result.success(workOrderService.cancelOrder(id, request.reason(), request.equipmentRestored(),
@@ -119,7 +119,7 @@ public class WorkOrderController {
     }
 
     @PostMapping("/{id}/confirm")
-    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR})
+    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR, Role.PRODUCTION_SUPERVISOR})
     public Result<WorkOrderBriefVO> confirm(@PathVariable Long id,
                                             @RequestBody(required = false) WorkOrderConfirmRequest request) {
         return Result.success(workOrderService.confirm(id, request == null ? null : request.remark(),
@@ -127,7 +127,7 @@ public class WorkOrderController {
     }
 
     @PostMapping("/{id}/reject")
-    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR})
+    @RequireRole({Role.EQUIP_MANAGER, Role.OPERATOR, Role.PRODUCTION_SUPERVISOR})
     public Result<WorkOrderBriefVO> reject(@PathVariable Long id,
                                            @RequestBody(required = false) WorkOrderRejectRequest request) {
         return Result.success(workOrderService.reject(id, request == null ? null : request.reason(),

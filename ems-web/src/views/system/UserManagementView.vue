@@ -51,12 +51,6 @@
         <el-table-column label="车间" min-width="110">
           <template #default="{ row }">{{ row.deptName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="生产主管" width="100" align="center">
-          <template #default="{ row }">
-            <el-tag v-if="row.isSupervisor" size="small" type="warning">是</el-tag>
-            <span v-else class="muted">否</span>
-          </template>
-        </el-table-column>
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
             <StatusTag :tone="row.status === 1 ? 'success' : 'neutral'" :value="row.status === 1 ? '启用' : '停用'" />
@@ -118,7 +112,7 @@
           <el-input v-model="form.phone" maxlength="20" />
         </el-form-item>
         <el-form-item label="角色" prop="role">
-          <el-select v-model="form.role" style="width: 100%" @change="onRoleChange">
+          <el-select v-model="form.role" style="width: 100%">
             <el-option v-for="opt in roleOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </el-form-item>
@@ -131,10 +125,6 @@
           >
             <el-option v-for="dept in departments" :key="dept.id" :label="dept.name" :value="dept.id" />
           </el-select>
-        </el-form-item>
-        <el-form-item v-if="form.role === 'OPERATOR'" label="生产主管">
-          <el-switch v-model="form.isSupervisor" />
-          <span class="form-tip">开启后可确认/驳回本车间工单</span>
         </el-form-item>
         <el-form-item v-if="dialogMode === 'create'" label="初始密码" prop="password">
           <el-input
@@ -197,12 +187,12 @@ const form = reactive({
   phone: '',
   role: 'OPERATOR' as Role,
   deptId: null as number | null,
-  isSupervisor: false,
   password: ''
 })
 
 function validateDept(_rule: unknown, value: number | null, callback: (error?: Error) => void) {
-  if ((form.role === 'TECHNICIAN' || form.role === 'OPERATOR') && (value === null || value === undefined)) {
+  if ((form.role === 'TECHNICIAN' || form.role === 'OPERATOR' || form.role === 'PRODUCTION_SUPERVISOR')
+      && (value === null || value === undefined)) {
     callback(new Error('请选择所属车间'))
     return
   }
@@ -282,7 +272,6 @@ function resetForm() {
   form.phone = ''
   form.role = 'OPERATOR'
   form.deptId = null
-  form.isSupervisor = false
   form.password = ''
 }
 
@@ -301,16 +290,9 @@ function openEdit(row: UserInfo) {
   form.phone = row.phone ?? ''
   form.role = row.role
   form.deptId = row.deptId
-  form.isSupervisor = row.isSupervisor
   form.password = ''
   dialogVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
-}
-
-function onRoleChange() {
-  if (form.role !== 'OPERATOR') {
-    form.isSupervisor = false
-  }
 }
 
 async function onSubmit() {
@@ -327,8 +309,7 @@ async function onSubmit() {
       realName: form.realName.trim(),
       phone: form.phone.trim(),
       role: form.role,
-      deptId: form.deptId ?? null,
-      isSupervisor: form.role === 'OPERATOR' && form.isSupervisor
+      deptId: form.deptId ?? null
     }
     if (dialogMode.value === 'create') {
       payload.username = form.username.trim()

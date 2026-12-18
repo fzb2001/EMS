@@ -26,9 +26,8 @@ public class UserAssembler {
             SysDepartment dept = departmentMapper.selectById(user.getDeptId());
             deptName = dept == null ? null : dept.getName();
         }
-        boolean supervisor = role == Role.OPERATOR && Integer.valueOf(1).equals(user.getIsSupervisor());
         return new UserVO(user.getId(), user.getUsername(), user.getRealName(), user.getPhone(),
-                role.name(), role.getLabel(), user.getDeptId(), deptName, supervisor,
+                role.name(), role.getLabel(), user.getDeptId(), deptName,
                 user.getStatus(), user.getCreatedAt());
     }
 }

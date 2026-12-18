@@ -1,6 +1,5 @@
 package com.ems.common.security;
 
-import com.ems.common.enums.Role;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -17,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * JWT 签发/解析契约测试：载荷可逆、篡改/换密钥/过期/结构缺失均被拒绝。
+ * JWT 签发/解析契约测试：载荷仅 sub/sid/exp，篡改/换密钥/过期/结构缺失均被拒绝。
  */
 class JwtUtilsTest {
 
@@ -28,34 +27,38 @@ class JwtUtilsTest {
     private final JwtUtils jwtUtils = new JwtUtils(SECRET, 12, FIXED_CLOCK);
 
     @Test
-    void roundTrip_preservesAllClaims() {
-        UserContext original = new UserContext(7L, Role.TECHNICIAN, 2L, false);
+    void roundTrip_preservesUserIdAndSessionId() {
+        String token = jwtUtils.createToken(7L, "session-abc");
 
-        String token = jwtUtils.createToken(original);
-        UserContext parsed = jwtUtils.parse(token);
+        TokenPayload parsed = jwtUtils.parse(token);
 
-        assertThat(token).isNotBlank();
-        assertThat(parsed).isEqualTo(original);
+        assertThat(parsed.userId()).isEqualTo(7L);
+        assertThat(parsed.sessionId()).isEqualTo("session-abc");
     }
 
     @Test
-    void roundTrip_adminWithoutDeptAndSupervisorFlag() {
-        UserContext original = new UserContext(1L, Role.ADMIN, null, true);
+    void tokenCarriesOnlySubSidAndExp() {
+        String token = jwtUtils.createToken(1L, "sid-1");
+        var claims = Jwts.parser()
+                .verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .clock(() -> Date.from(NOW))
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
 
-        UserContext parsed = jwtUtils.parse(jwtUtils.createToken(original));
-
-        assertThat(parsed.getUserId()).isEqualTo(1L);
-        assertThat(parsed.getRole()).isEqualTo(Role.ADMIN);
-        assertThat(parsed.getDeptId()).isNull();
-        assertThat(parsed.isSupervisor()).isTrue();
+        assertThat(claims.getSubject()).isEqualTo("1");
+        assertThat(claims.get(JwtUtils.CLAIM_SESSION_ID, String.class)).isEqualTo("sid-1");
+        assertThat(claims.get("role")).isNull();
+        assertThat(claims.get("deptId")).isNull();
+        assertThat(claims.get("isSupervisor")).isNull();
     }
 
     @Test
     void tokenIsValidForTwelveHours_thenExpired() {
-        String token = jwtUtils.createToken(new UserContext(4L, Role.OPERATOR, 1L, true));
+        String token = jwtUtils.createToken(4L, "sid-exp");
 
         Clock elevenHoursLater = Clock.fixed(NOW.plusSeconds(11 * 3600), ZoneOffset.UTC);
-        assertThat(new JwtUtils(SECRET, 12, elevenHoursLater).parse(token).getUserId()).isEqualTo(4L);
+        assertThat(new JwtUtils(SECRET, 12, elevenHoursLater).parse(token).userId()).isEqualTo(4L);
 
         Clock thirteenHoursLater = Clock.fixed(NOW.plusSeconds(13 * 3600), ZoneOffset.UTC);
         assertThatThrownBy(() -> new JwtUtils(SECRET, 12, thirteenHoursLater).parse(token))
@@ -64,7 +67,7 @@ class JwtUtilsTest {
 
     @Test
     void tamperedToken_isRejected() {
-        String token = jwtUtils.createToken(new UserContext(4L, Role.TECHNICIAN, 2L, false));
+        String token = jwtUtils.createToken(4L, "sid-tamper");
         char last = token.charAt(token.length() - 1);
         String tampered = token.substring(0, token.length() - 1) + (last == 'a' ? 'b' : 'a');
 
@@ -74,7 +77,7 @@ class JwtUtilsTest {
     @Test
     void tokenSignedWithDifferentSecret_isRejected() {
         String token = new JwtUtils("another-secret-0123456789abcdef-0123456789abcdef", 12, FIXED_CLOCK)
-                .createToken(new UserContext(4L, Role.TECHNICIAN, 2L, false));
+                .createToken(4L, "sid-x");
 
         assertThatThrownBy(() -> jwtUtils.parse(token)).isInstanceOf(JwtException.class);
     }
@@ -85,15 +88,15 @@ class JwtUtilsTest {
     }
 
     @Test
-    void tokenMissingRoleClaim_isRejectedAsMalformed() {
-        String tokenWithoutRole = Jwts.builder()
+    void tokenMissingSidClaim_isRejectedAsMalformed() {
+        String tokenWithoutSid = Jwts.builder()
                 .subject("4")
                 .issuedAt(Date.from(NOW))
                 .expiration(Date.from(NOW.plusSeconds(3600)))
                 .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
                 .compact();
 
-        assertThatThrownBy(() -> jwtUtils.parse(tokenWithoutRole)).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> jwtUtils.parse(tokenWithoutSid)).isInstanceOf(JwtException.class);
     }
 
     @Test

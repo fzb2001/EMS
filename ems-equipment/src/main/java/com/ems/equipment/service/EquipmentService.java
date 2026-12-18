@@ -88,7 +88,7 @@ public class EquipmentService {
             String kw = keyword.trim();
             wrapper.and(w -> w.like(EqEquipment::getCode, kw).or().like(EqEquipment::getName, kw));
         }
-        if (user != null && user.getRole() == Role.OPERATOR) {
+        if (user != null && (user.getRole() == Role.OPERATOR || user.getRole() == Role.PRODUCTION_SUPERVISOR)) {
             Long ownDept = user.getDeptId();
             if (ownDept == null) {
                 wrapper.eq(EqEquipment::getDeptId, -1L);
@@ -118,10 +118,7 @@ public class EquipmentService {
 
     public EquipmentVO get(Long id, UserContext user) {
         EqEquipment equipment = requireEquipment(id);
-        if (user != null && user.getRole() == Role.OPERATOR
-                && !Objects.equals(equipment.getDeptId(), user.getDeptId())) {
-            throw BizException.forbidden("无权访问其他车间的设备");
-        }
+        assertDeptScope(equipment, user);
         return toVO(equipment, snapshot(), true);
     }
 
@@ -251,7 +248,7 @@ public class EquipmentService {
         return detail(id);
     }
 
-    public ScanVO scan(String code) {
+    public ScanVO scan(String code, UserContext user) {
         if (!StringUtils.hasText(code)) {
             throw BizException.badRequest("设备编码不能为空");
         }
@@ -260,6 +257,7 @@ public class EquipmentService {
         if (equipment == null) {
             throw BizException.notFound("设备不存在");
         }
+        assertDeptScope(equipment, user);
         Snapshot snapshot = snapshot();
         EqCategory category = snapshot.categories().get(equipment.getCategoryId());
         EquipmentStatus status = EquipmentStatus.valueOf(equipment.getStatus());
@@ -270,9 +268,25 @@ public class EquipmentService {
         return new ScanVO(summary, activeOrderVO(equipment.getId()));
     }
 
-    public byte[] qrPng(Long id) {
+    public byte[] qrPng(Long id, UserContext user) {
         EqEquipment equipment = requireEquipment(id);
+        assertDeptScope(equipment, user);
         return qrCodeService.generatePng(qrCodeService.buildContent(equipment.getCode()));
+    }
+
+    /**
+     * 统一设备数据范围校验：生产操作员与生产主管仅可访问本车间设备；
+     * ADMIN（统一权限层全放行）、设备管理员、维修人员不受车间范围限制。
+     */
+    private void assertDeptScope(EqEquipment equipment, UserContext user) {
+        if (user == null) {
+            return;
+        }
+        Role role = user.getRole();
+        if ((role == Role.OPERATOR || role == Role.PRODUCTION_SUPERVISOR)
+                && !Objects.equals(equipment.getDeptId(), user.getDeptId())) {
+            throw BizException.forbidden("无权访问其他车间的设备");
+        }
     }
 
     private void rejectIfActive(Long equipmentId) {

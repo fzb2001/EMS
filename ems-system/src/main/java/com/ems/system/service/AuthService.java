@@ -1,23 +1,22 @@
 package com.ems.system.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ems.common.enums.Role;
 import com.ems.common.security.JwtUtils;
+import com.ems.common.security.SessionService;
 import com.ems.common.security.UserContext;
 import com.ems.common.web.BizException;
 import com.ems.system.dto.ChangePasswordRequest;
 import com.ems.system.dto.LoginRequest;
-import com.ems.system.entity.SysDepartment;
 import com.ems.system.entity.SysUser;
-import com.ems.system.mapper.SysDepartmentMapper;
 import com.ems.system.mapper.SysUserMapper;
 import com.ems.system.vo.LoginVO;
 import com.ems.system.vo.UserVO;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /**
- * 登录、当前用户与修改密码。
+ * 认证服务：登录时创建 Redis 会话并签发只含 sub/sid/exp 的 JWT；退出时撤销当前会话。
  */
 @Service
 public class AuthService {
@@ -27,13 +26,15 @@ public class AuthService {
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
+    private final SessionService sessionService;
     private final UserAssembler assembler;
 
     public AuthService(SysUserMapper userMapper, PasswordEncoder passwordEncoder,
-                       JwtUtils jwtUtils, UserAssembler assembler) {
+                       JwtUtils jwtUtils, SessionService sessionService, UserAssembler assembler) {
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
+        this.sessionService = sessionService;
         this.assembler = assembler;
     }
 
@@ -48,20 +49,21 @@ public class AuthService {
             throw BizException.unauthorized("账号已停用");
         }
         Role role = Role.valueOf(user.getRole());
-        boolean supervisor = Integer.valueOf(1).equals(user.getIsSupervisor());
-        String token = jwtUtils.createToken(new UserContext(user.getId(), role, user.getDeptId(), supervisor));
+        String sessionId = sessionService.createSession(user.getId(), role, user.getDeptId());
+        String token = jwtUtils.createToken(user.getId(), sessionId);
         return new LoginVO(token, assembler.toVO(user));
     }
 
-    public UserVO currentUser() {
+    /** 退出登录：撤销当前会话（同一用户其它设备会话保留）。 */
+    public void logout() {
         UserContext context = UserContext.get();
-        if (context == null || context.getUserId() == null) {
-            throw BizException.unauthorized("未登录或登录已过期");
+        if (context != null && context.getSessionId() != null) {
+            sessionService.revokeSession(context.getSessionId());
         }
-        SysUser user = userMapper.selectById(context.getUserId());
-        if (user == null) {
-            throw BizException.unauthorized("未登录或登录已过期");
-        }
+    }
+
+    public UserVO currentUser() {
+        SysUser user = loadCurrentUser();
         return assembler.toVO(user);
     }
 

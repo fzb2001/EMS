@@ -156,7 +156,7 @@ public class WorkOrderQueryService {
         if (role == Role.ADMIN || role == Role.EQUIP_MANAGER) {
             return;
         }
-        if (role == Role.OPERATOR) {
+        if (role == Role.OPERATOR || role == Role.PRODUCTION_SUPERVISOR) {
             if (!Objects.equals(order.getDeptId(), user.getDeptId())) {
                 throw BizException.forbidden("无权访问其他车间的工单");
             }
@@ -351,7 +351,7 @@ public class WorkOrderQueryService {
         if (role == Role.ADMIN || role == Role.EQUIP_MANAGER) {
             return;
         }
-        if (role == Role.OPERATOR) {
+        if (role == Role.OPERATOR || role == Role.PRODUCTION_SUPERVISOR) {
             wrapper.eq(RpWorkOrder::getDeptId, user.getDeptId() == null ? -1L : user.getDeptId());
             return;
         }

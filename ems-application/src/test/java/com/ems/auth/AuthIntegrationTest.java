@@ -35,29 +35,28 @@ class AuthIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.data.user.id").value(op.getId()))
                 .andExpect(jsonPath("$.data.user.username").value("op01"))
                 .andExpect(jsonPath("$.data.user.role").value("OPERATOR"))
-                .andExpect(jsonPath("$.data.user.roleLabel").value("生产人员"))
+                .andExpect(jsonPath("$.data.user.roleLabel").value("生产操作员"))
                 .andExpect(jsonPath("$.data.user.deptId").value(dept.getId()))
                 .andExpect(jsonPath("$.data.user.deptName").value("一车间"))
-                .andExpect(jsonPath("$.data.user.isSupervisor").value(false))
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
 
         assertThat(body).doesNotContain("passwordHash").doesNotContain("password");
     }
 
     @Test
-    void login_returnsSupervisorFlag_andNullDeptForAdmin() throws Exception {
+    void login_returnsSupervisorRole_andNullDeptForAdmin() throws Exception {
         SysDepartment dept = insertDept("一车间", unique("D"));
         insertUser("sup01", "123456", Role.OPERATOR, dept.getId(), true, 1);
         insertUser("admin", "123456", Role.ADMIN, null, false, 1);
 
+        // 生产主管为独立角色
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", "sup01", "password", "123456"))))
-                .andExpect(jsonPath("$.data.user.isSupervisor").value(true))
-                .andExpect(jsonPath("$.data.user.role").value("OPERATOR"));
+                .andExpect(jsonPath("$.data.user.role").value("PRODUCTION_SUPERVISOR"))
+                .andExpect(jsonPath("$.data.user.roleLabel").value("生产主管"));
 
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", "admin", "password", "123456"))))
-                .andExpect(jsonPath("$.data.user.isSupervisor").value(false))
                 .andExpect(jsonPath("$.data.user.deptId").doesNotExist())
                 .andExpect(jsonPath("$.data.user.roleLabel").value("系统管理员"));
     }

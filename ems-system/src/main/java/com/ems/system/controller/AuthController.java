@@ -31,6 +31,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public Result<Void> logout() {
+        authService.logout();
         return Result.success();
     }
 

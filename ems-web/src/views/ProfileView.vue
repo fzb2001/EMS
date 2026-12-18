@@ -13,7 +13,7 @@
             <el-descriptions-item label="用户名">{{ auth.user?.username }}</el-descriptions-item>
             <el-descriptions-item label="角色">{{ auth.user?.roleLabel }}</el-descriptions-item>
             <el-descriptions-item label="生产主管">
-              <el-tag v-if="auth.user?.isSupervisor" type="warning" size="small">是</el-tag>
+              <el-tag v-if="auth.user?.role === 'PRODUCTION_SUPERVISOR'" type="warning" size="small">是</el-tag>
               <span v-else>否</span>
             </el-descriptions-item>
             <el-descriptions-item label="所属车间">{{ auth.user?.deptName || '—' }}</el-descriptions-item>

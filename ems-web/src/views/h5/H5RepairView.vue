@@ -121,9 +121,15 @@
           <div class="h5-form-item">
             <label class="h5-label">现场照片（最多 3 张）</label>
             <div class="h5-photo-grid">
-              <div v-for="(photo, index) in form.photos" :key="photo" class="h5-photo-item">
-                <el-image :src="photo" :preview-src-list="form.photos" :initial-index="index" fit="cover" preview-teleported />
-                <div class="h5-photo-remove" @click="removePhoto(index)">×</div>
+              <div v-for="photo in form.photos" :key="photo" class="h5-photo-item">
+                <el-image
+                  :src="urlOf(photo)"
+                  :preview-src-list="previewList(form.photos)"
+                  :initial-index="previewIndex(form.photos, photo)"
+                  fit="cover"
+                  preview-teleported
+                />
+                <div class="h5-photo-remove" @click="removePhoto(form.photos.indexOf(photo))">×</div>
               </div>
               <div v-if="form.photos.length < 3" class="h5-photo-add" @click="triggerUpload">
                 {{ uploading ? '…' : '+' }}
@@ -154,6 +160,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchScan, submitRepair } from '@/api/repair'
 import { uploadImage } from '@/api/file'
+import { usePhotoUrls } from '@/composables/usePhotoUrls'
 import { useMetaStore } from '@/stores/meta'
 import type { PriorityValue, RepairConflictData, ScanResult, SubmitRepairResult } from '@/types'
 
@@ -173,6 +180,7 @@ const fieldError = ref('')
 const submitError = ref('')
 const successResult = ref<SubmitRepairResult | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+const { urlOf, previewList, previewIndex } = usePhotoUrls()
 
 const form = reactive({
   faultDesc: '',

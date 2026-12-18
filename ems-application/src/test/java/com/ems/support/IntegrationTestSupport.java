@@ -2,6 +2,7 @@ package com.ems.support;
 
 import com.ems.common.enums.Role;
 import com.ems.common.security.JwtUtils;
+import com.ems.common.security.SessionService;
 import com.ems.common.security.UserContext;
 import com.ems.system.entity.SysDepartment;
 import com.ems.system.entity.SysUser;
@@ -38,6 +39,9 @@ public abstract class IntegrationTestSupport {
 
     @Autowired
     protected JwtUtils jwtUtils;
+
+    @Autowired
+    protected SessionService sessionService;
 
     @Autowired
     protected SysUserMapper userMapper;
@@ -102,13 +106,14 @@ public abstract class IntegrationTestSupport {
 
     protected SysUser insertUser(String username, String rawPassword, Role role, Long deptId,
                                  boolean supervisor, int status) {
+        // 兼容旧测试签名：OPERATOR + supervisor=true 映射为独立角色 PRODUCTION_SUPERVISOR
+        Role effectiveRole = (supervisor && role == Role.OPERATOR) ? Role.PRODUCTION_SUPERVISOR : role;
         SysUser user = new SysUser();
         user.setUsername(username);
         user.setPasswordHash(passwordEncoder.encode(rawPassword));
         user.setRealName("测试" + username);
-        user.setRole(role.name());
+        user.setRole(effectiveRole.name());
         user.setDeptId(deptId);
-        user.setIsSupervisor(supervisor ? 1 : 0);
         user.setStatus(status);
         user.setDeleted(0);
         userMapper.insert(user);
@@ -116,8 +121,8 @@ public abstract class IntegrationTestSupport {
     }
 
     protected String tokenFor(SysUser user) {
-        return jwtUtils.createToken(new UserContext(user.getId(), Role.valueOf(user.getRole()),
-                user.getDeptId(), Integer.valueOf(1).equals(user.getIsSupervisor())));
+        String sessionId = sessionService.createSession(user.getId(), Role.valueOf(user.getRole()), user.getDeptId());
+        return jwtUtils.createToken(user.getId(), sessionId);
     }
 
     protected String bearer(SysUser user) {
@@ -125,7 +130,9 @@ public abstract class IntegrationTestSupport {
     }
 
     protected String bearer(Role role, Long deptId, boolean supervisor) {
-        return "Bearer " + jwtUtils.createToken(new UserContext(9000L, role, deptId, supervisor));
+        Role effectiveRole = (supervisor && role == Role.OPERATOR) ? Role.PRODUCTION_SUPERVISOR : role;
+        String sessionId = sessionService.createSession(9000L, effectiveRole, deptId);
+        return "Bearer " + jwtUtils.createToken(9000L, sessionId);
     }
 
     protected String json(Object value) throws Exception {

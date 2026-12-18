@@ -3,6 +3,7 @@ package com.ems.security;
 import com.ems.common.enums.Role;
 import com.ems.common.security.JwtUtils;
 import com.ems.common.security.RequireRole;
+import com.ems.common.security.SessionService;
 import com.ems.common.security.UserContext;
 import com.ems.common.security.UserStatusChecker;
 import com.ems.common.web.Result;
@@ -58,6 +59,9 @@ class AuthInterceptorIntegrationTest {
     @Autowired
     private JwtUtils jwtUtils;
 
+    @Autowired
+    private SessionService sessionService;
+
     @MockBean
     private UserStatusChecker userStatusChecker;
 
@@ -70,11 +74,18 @@ class AuthInterceptorIntegrationTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private String token(Role role, Long deptId, boolean supervisor) {
-        return jwtUtils.createToken(new UserContext(1L, role, deptId, supervisor));
+        return token(1L, role, deptId, supervisor);
     }
 
     private String token(long userId, Role role, Long deptId, boolean supervisor) {
-        return jwtUtils.createToken(new UserContext(userId, role, deptId, supervisor));
+        Role effectiveRole = (supervisor && role == Role.OPERATOR) ? Role.PRODUCTION_SUPERVISOR : role;
+        String sessionId = sessionService.createSession(userId, effectiveRole, deptId);
+        return jwtUtils.createToken(userId, sessionId);
+    }
+
+    /** 签发一个不对应任何 Redis 会话的 token，用于验证会话失效场景。 */
+    private String tokenWithoutSession(long userId) {
+        return jwtUtils.createToken(userId, "no-such-session-" + userId);
     }
 
     @Test
@@ -95,7 +106,7 @@ class AuthInterceptorIntegrationTest {
 
     @Test
     void authorizationHeaderWithoutBearerPrefix_returns401() throws Exception {
-        String token = jwtUtils.createToken(new UserContext(4L, Role.TECHNICIAN, 2L, false));
+        String token = token(4L, Role.TECHNICIAN, 2L, false);
         mockMvc.perform(get("/api/probe/protected").header("Authorization", token))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));
@@ -105,7 +116,7 @@ class AuthInterceptorIntegrationTest {
     void expiredToken_returns401() throws Exception {
         Clock thirteenHoursAgo = Clock.fixed(Instant.now().minusSeconds(13 * 3600), ZoneOffset.UTC);
         String expired = new JwtUtils(SECRET, 12, thirteenHoursAgo)
-                .createToken(new UserContext(4L, Role.TECHNICIAN, 2L, false));
+                .createToken(4L, "sid-expired-" + System.nanoTime());
 
         mockMvc.perform(get("/api/probe/protected").header("Authorization", "Bearer " + expired))
                 .andExpect(status().isUnauthorized())
@@ -114,17 +125,47 @@ class AuthInterceptorIntegrationTest {
 
     @Test
     void validToken_exposesUserContextToController_andClearsAfterRequest() throws Exception {
-        String token = jwtUtils.createToken(new UserContext(4L, Role.TECHNICIAN, 2L, true));
+        // 权限来自 Redis 会话而非 JWT：以生产主管角色建会话，验证上下文取自会话
+        String token = token(4L, Role.PRODUCTION_SUPERVISOR, 2L, false);
 
         mockMvc.perform(get("/api/probe/protected").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.userId").value(4))
-                .andExpect(jsonPath("$.data.role").value("TECHNICIAN"))
-                .andExpect(jsonPath("$.data.deptId").value(2))
-                .andExpect(jsonPath("$.data.supervisor").value(true));
+                .andExpect(jsonPath("$.data.role").value("PRODUCTION_SUPERVISOR"))
+                .andExpect(jsonPath("$.data.deptId").value(2));
 
         assertThat(UserContext.get()).isNull();
+    }
+
+    @Test
+    void sessionNotFound_returns401() throws Exception {
+        mockMvc.perform(get("/api/probe/protected")
+                        .header("Authorization", "Bearer " + tokenWithoutSession(41L)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.message").value("会话已失效，请重新登录"));
+    }
+
+    @Test
+    void revokedSession_returns401() throws Exception {
+        String sessionId = sessionService.createSession(42L, Role.TECHNICIAN, 2L);
+        String token = jwtUtils.createToken(42L, sessionId);
+        sessionService.revokeAllUserSessions(42L);
+
+        mockMvc.perform(get("/api/probe/protected").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.message").value("会话已失效，请重新登录"));
+    }
+
+    @Test
+    void adminBypassesRequireRole_check() throws Exception {
+        // ADMIN 在统一校验层拥有全部业务权限，无需接口注解列出 ADMIN
+        mockMvc.perform(get("/api/probe/admin-only")
+                        .header("Authorization", "Bearer " + token(Role.ADMIN, null, false)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
     }
 
     @Test
@@ -166,7 +207,7 @@ class AuthInterceptorIntegrationTest {
     @Test
     void methodLevelRequireRole_overridesClassLevel() throws Exception {
         mockMvc.perform(get("/api/probe/class-admin/override")
-                        .header("Authorization", "Bearer " + token(Role.OPERATOR, 1L, true)))
+                        .header("Authorization", "Bearer " + token(Role.OPERATOR, 1L, false)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0));
     }
@@ -239,7 +280,6 @@ class AuthInterceptorIntegrationTest {
             result.put("userId", ctx.getUserId());
             result.put("role", ctx.getRole().name());
             result.put("deptId", ctx.getDeptId());
-            result.put("supervisor", ctx.isSupervisor());
             return Result.success(result);
         }
 

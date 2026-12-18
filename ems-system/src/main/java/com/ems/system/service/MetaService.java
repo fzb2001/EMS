@@ -68,8 +68,7 @@ public class MetaService {
 
     public List<UserOptionVO> supervisors(Long deptId) {
         LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getRole, Role.OPERATOR.name())
-                .eq(SysUser::getIsSupervisor, 1)
+                .eq(SysUser::getRole, Role.PRODUCTION_SUPERVISOR.name())
                 .eq(SysUser::getStatus, 1);
         if (deptId != null) {
             wrapper.eq(SysUser::getDeptId, deptId);

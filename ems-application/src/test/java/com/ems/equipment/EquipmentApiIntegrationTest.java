@@ -146,11 +146,11 @@ class EquipmentApiIntegrationTest extends IntegrationTestSupport {
                         .content(json(Map.of("categoryId", categoryCnc, "locationId", lineA1))))
                 .andExpect(status().isBadRequest());
 
-        // ADMIN 只读，设备管理员才可新增
+        // ADMIN 在统一校验层拥有全部业务权限，可新增设备
         mockMvc.perform(post("/api/equipments").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("name", "管理员新增", "categoryId", categoryCnc, "locationId", lineA1))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -234,7 +234,7 @@ class EquipmentApiIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(put("/api/equipments/" + id).header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON).content(json(update)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -281,6 +281,63 @@ class EquipmentApiIntegrationTest extends IntegrationTestSupport {
                 .decode(new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image))))
                 .getText();
         assertThat(decoded).isEqualTo("http://test.local/h5/repair?code=" + code);
+    }
+
+    @Test
+    void scanAndQrcode_enforceDeptDataScope_forCrossDeptProductionUsers() throws Exception {
+        JsonNode eqA = createEquipment(equip, "一车间扫码设备", categoryCnc, lineA1);
+        JsonNode eqB = createEquipment(equip, "二车间扫码设备", categoryCnc, lineB1);
+        long idA = eqA.get("id").asLong();
+        long idB = eqB.get("id").asLong();
+        String codeA = eqA.get("code").asText();
+        String codeB = eqB.get("code").asText();
+        SysUser supA = insertUser("supA", "123456", Role.PRODUCTION_SUPERVISOR, wsA, false, 1);
+
+        // 二车间设备存在活动工单：跨车间操作员扫码/取二维码均应 403，且不泄露活动工单信息
+        activeOrderProvider.activeOrders.put(idB, new ActiveOrderInfo(201L, "GD-20261218-0001",
+                WorkOrderStatus.IN_PROGRESS, Priority.URGENT, "李二车间", "二车间设备故障",
+                LocalDateTime.of(2026, 12, 18, 9, 0), "李维修"));
+
+        // 一车间操作员：本车间设备可扫码/取二维码，二车间设备 403
+        mockMvc.perform(get("/api/equipments/scan").header("Authorization", bearer(opA)).param("code", codeA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.equipment.id").value(idA));
+        mockMvc.perform(get("/api/equipments/scan").header("Authorization", bearer(opA)).param("code", codeB))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.message").value("无权访问其他车间的设备"))
+                .andExpect(jsonPath("$.data").doesNotExist());
+        mockMvc.perform(get("/api/equipments/" + idA + "/qrcode").header("Authorization", bearer(opA)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/equipments/" + idB + "/qrcode").header("Authorization", bearer(opA)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("无权访问其他车间的设备"));
+
+        // 一车间生产主管同样受车间范围限制
+        mockMvc.perform(get("/api/equipments/scan").header("Authorization", bearer(supA)).param("code", codeA))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/equipments/scan").header("Authorization", bearer(supA)).param("code", codeB))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/equipments/" + idB + "/qrcode").header("Authorization", bearer(supA)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/equipments/" + idA + "/qrcode").header("Authorization", bearer(supA)))
+                .andExpect(status().isOk());
+
+        // 二车间操作员扫一车间设备同样 403
+        mockMvc.perform(get("/api/equipments/scan").header("Authorization", bearer(opB)).param("code", codeA))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/equipments/" + idA + "/qrcode").header("Authorization", bearer(opB)))
+                .andExpect(status().isForbidden());
+
+        // 设备管理员/系统管理员/维修人员不受车间范围限制
+        for (SysUser user : new SysUser[]{equip, admin, tech}) {
+            mockMvc.perform(get("/api/equipments/scan").header("Authorization", bearer(user)).param("code", codeB))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.equipment.id").value(idB))
+                    .andExpect(jsonPath("$.data.activeOrder.orderNo").value("GD-20261218-0001"));
+            mockMvc.perform(get("/api/equipments/" + idB + "/qrcode").header("Authorization", bearer(user)))
+                    .andExpect(status().isOk());
+        }
     }
 
     @Test

@@ -100,14 +100,14 @@ public class SeedDataService {
                 + "(1, '一车间', 'WS01', 1, 1), (2, '二车间', 'WS02', 2, 1), (3, '维修班组', 'REPAIR', 3, 1)");
 
         jdbcTemplate.update("INSERT IGNORE INTO sys_user (id, username, password_hash, real_name, phone, role, "
-                + "dept_id, is_supervisor, status) VALUES "
-                + "(1, 'admin', ?, '系统管理员', '13800000001', 'ADMIN', NULL, 0, 1), "
-                + "(2, 'equip', ?, '王管理', '13800000002', 'EQUIP_MANAGER', NULL, 0, 1), "
-                + "(3, 'tech01', ?, '李维修', '13800000003', 'TECHNICIAN', 3, 0, 1), "
-                + "(4, 'tech02', ?, '王技术', '13800000004', 'TECHNICIAN', 3, 0, 1), "
-                + "(5, 'op01', ?, '张生产', '13800000005', 'OPERATOR', 1, 0, 1), "
-                + "(6, 'sup01', ?, '赵主管', '13800000006', 'OPERATOR', 1, 1, 1), "
-                + "(7, 'op02', ?, '李二车间', '13800000007', 'OPERATOR', 2, 0, 1)",
+                + "dept_id, status) VALUES "
+                + "(1, 'admin', ?, '系统管理员', '13800000001', 'ADMIN', NULL, 1), "
+                + "(2, 'equip', ?, '王管理', '13800000002', 'EQUIP_MANAGER', NULL, 1), "
+                + "(3, 'tech01', ?, '李维修', '13800000003', 'TECHNICIAN', 3, 1), "
+                + "(4, 'tech02', ?, '王技术', '13800000004', 'TECHNICIAN', 3, 1), "
+                + "(5, 'op01', ?, '张生产', '13800000005', 'OPERATOR', 1, 1), "
+                + "(6, 'sup01', ?, '赵主管', '13800000006', 'PRODUCTION_SUPERVISOR', 1, 1), "
+                + "(7, 'op02', ?, '李二车间', '13800000007', 'OPERATOR', 2, 1)",
                 DEMO_PASSWORD_HASH, DEMO_PASSWORD_HASH, DEMO_PASSWORD_HASH, DEMO_PASSWORD_HASH,
                 DEMO_PASSWORD_HASH, DEMO_PASSWORD_HASH, DEMO_PASSWORD_HASH);
 

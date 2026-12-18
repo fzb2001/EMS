@@ -63,9 +63,15 @@
         <div class="h5-form-item">
           <label class="h5-label">现场照片（最多 3 张）</label>
           <div class="h5-photo-grid">
-            <div v-for="(photo, index) in photos" :key="photo" class="h5-photo-item">
-              <el-image :src="photo" :preview-src-list="photos" :initial-index="index" fit="cover" preview-teleported />
-              <div class="h5-photo-remove" @click="removePhoto(index)">×</div>
+            <div v-for="photo in photos" :key="photo" class="h5-photo-item">
+              <el-image
+                :src="urlOf(photo)"
+                :preview-src-list="previewList(photos)"
+                :initial-index="previewIndex(photos, photo)"
+                fit="cover"
+                preview-teleported
+              />
+              <div class="h5-photo-remove" @click="removePhoto(photos.indexOf(photo))">×</div>
             </div>
             <div v-if="photos.length < 3" class="h5-photo-add" @click="triggerUpload">
               {{ uploading ? '…' : '+' }}
@@ -97,6 +103,7 @@ import { ElMessage } from 'element-plus'
 import { getWorkOrder } from '@/api/workorder'
 import { submitSupplement } from '@/api/supplement'
 import { uploadImage } from '@/api/file'
+import { usePhotoUrls } from '@/composables/usePhotoUrls'
 import type { WorkOrderDetail } from '@/types'
 
 const route = useRoute()
@@ -114,6 +121,7 @@ const fieldError = ref('')
 const submitError = ref('')
 const successMessage = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
+const { urlOf, previewList, previewIndex } = usePhotoUrls()
 
 onMounted(async () => {
   if (!workOrderId.value || Number.isNaN(workOrderId.value)) {

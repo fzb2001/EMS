@@ -19,15 +19,15 @@ describe('演示账号配置', () => {
     expect(DEMO_ACCOUNTS.every((account) => account.password === '123456')).toBe(true)
   })
 
-  it('7 个演示账号的角色、车间与主管标记符合种子设计', () => {
-    const expected: Record<string, { role: string; deptId: number | null; isSupervisor: boolean }> = {
-      admin: { role: 'ADMIN', deptId: null, isSupervisor: false },
-      equip: { role: 'EQUIP_MANAGER', deptId: null, isSupervisor: false },
-      tech01: { role: 'TECHNICIAN', deptId: 3, isSupervisor: false },
-      tech02: { role: 'TECHNICIAN', deptId: 3, isSupervisor: false },
-      op01: { role: 'OPERATOR', deptId: 1, isSupervisor: false },
-      sup01: { role: 'OPERATOR', deptId: 1, isSupervisor: true },
-      op02: { role: 'OPERATOR', deptId: 2, isSupervisor: false }
+  it('7 个演示账号的角色与车间符合种子设计（生产主管为独立角色）', () => {
+    const expected: Record<string, { role: string; deptId: number | null; roleLabel: string }> = {
+      admin: { role: 'ADMIN', deptId: null, roleLabel: '系统管理员' },
+      equip: { role: 'EQUIP_MANAGER', deptId: null, roleLabel: '设备主管' },
+      tech01: { role: 'TECHNICIAN', deptId: 3, roleLabel: '维修人员' },
+      tech02: { role: 'TECHNICIAN', deptId: 3, roleLabel: '维修人员' },
+      op01: { role: 'OPERATOR', deptId: 1, roleLabel: '生产操作员' },
+      sup01: { role: 'PRODUCTION_SUPERVISOR', deptId: 1, roleLabel: '生产主管' },
+      op02: { role: 'OPERATOR', deptId: 2, roleLabel: '生产操作员' }
     }
 
     for (const account of DEMO_ACCOUNTS) {
@@ -35,8 +35,7 @@ describe('演示账号配置', () => {
       expect(target).toBeDefined()
       expect(account.role).toBe(target.role)
       expect(account.deptId).toBe(target.deptId)
-      expect(account.isSupervisor).toBe(target.isSupervisor)
-      expect(account.roleLabel).toBeTruthy()
+      expect(account.roleLabel).toBe(target.roleLabel)
       expect(account.realName).toBeTruthy()
     }
   })

@@ -10,10 +10,11 @@
       </div>
 
       <el-menu
+        ref="menuRef"
         :default-active="activeMenu"
-        :default-openeds="defaultOpeneds"
         :collapse="sidebarCollapsed"
         :collapse-transition="false"
+        unique-opened
         router
         class="app-menu"
         background-color="var(--ems-nav-bg)"
@@ -72,7 +73,7 @@
             <span class="user-trigger">
               <el-avatar :size="32" class="user-avatar">{{ avatarText }}</el-avatar>
               <span class="user-name">{{ auth.user?.realName }}</span>
-              <el-tag v-if="auth.user?.isSupervisor" size="small" type="warning" effect="plain">生产主管</el-tag>
+              <el-tag v-if="auth.user?.role === 'PRODUCTION_SUPERVISOR'" size="small" type="warning" effect="plain">生产主管</el-tag>
               <span class="user-role">{{ auth.user?.roleLabel }}</span>
               <el-icon class="user-arrow"><ArrowDown /></el-icon>
             </span>
@@ -141,9 +142,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type MenuInstance } from 'element-plus'
 import {
   ArrowDown,
   Bell,
@@ -184,8 +185,22 @@ const metaStore = useMetaStore()
 const notificationStore = useNotificationStore()
 
 const sidebarCollapsed = ref(false)
+const menuRef = ref<MenuInstance>()
+
 function toggleSidebar() {
   sidebarCollapsed.value = !sidebarCollapsed.value
+}
+
+// 二级菜单默认收起：Element Plus 会依据 default-active 自动展开当前项所在分组，
+// 这里在菜单就绪后主动关闭所有分组，保证初始为关闭状态。
+function collapseAllGroups() {
+  nextTick(() => {
+    menus.value.forEach((item) => {
+      if (item.children && item.children.length) {
+        menuRef.value?.close(item.path)
+      }
+    })
+  })
 }
 
 // 详情页高亮对应列表菜单
@@ -222,9 +237,6 @@ const iconMap: Record<string, Component> = {
 }
 
 const menus = computed(() => filterMenusByRole(auth.role))
-const defaultOpeneds = computed(() =>
-  menus.value.filter((item) => item.children && item.children.length).map((item) => item.path)
-)
 const breadcrumbs = computed(() => {
   if (/^\/equipment\/\d+$/.test(route.path)) {
     return ['首页', '设备台账', '设备详情']
@@ -242,6 +254,7 @@ const breadcrumbs = computed(() => {
 const avatarText = computed(() => (auth.user?.realName || '?').slice(0, 1))
 
 onMounted(() => {
+  collapseAllGroups()
   if (!auth.isLoggedIn) {
     return
   }
@@ -249,6 +262,9 @@ onMounted(() => {
   auth.fetchMe().catch(() => undefined)
   notificationStore.startPolling()
 })
+
+// fetchMe 更新角色后菜单项会重新生成，需要再次收起以维持默认关闭状态
+watch(() => auth.role, () => collapseAllGroups())
 
 onUnmounted(() => {
   notificationStore.stopPolling()

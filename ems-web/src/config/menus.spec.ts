@@ -121,7 +121,7 @@ describe('collectMenuRoutes', () => {
     const usersRoute = collectMenuRoutes().find((route) => route.path === '/system/users')
     expect(usersRoute?.roles).toEqual(['ADMIN'])
     const equipmentRoute = collectMenuRoutes().find((route) => route.path === '/equipment/list')
-    expect(equipmentRoute?.roles).toEqual(['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR'])
+    expect(equipmentRoute?.roles).toEqual(['ADMIN', 'EQUIP_MANAGER', 'TECHNICIAN', 'OPERATOR', 'PRODUCTION_SUPERVISOR'])
     const pmRoute = collectMenuRoutes().find((route) => route.path === '/pm/plans')
     expect(pmRoute?.roles).toEqual(['EQUIP_MANAGER', 'ADMIN'])
   })

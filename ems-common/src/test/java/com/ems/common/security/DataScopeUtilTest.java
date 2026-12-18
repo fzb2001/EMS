@@ -10,11 +10,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DataScopeUtilTest {
 
-    private static final UserContext ADMIN = new UserContext(1L, Role.ADMIN, null, false);
-    private static final UserContext EQUIP = new UserContext(2L, Role.EQUIP_MANAGER, null, false);
-    private static final UserContext TECH = new UserContext(4L, Role.TECHNICIAN, 2L, false);
-    private static final UserContext OPERATOR = new UserContext(6L, Role.OPERATOR, 1L, false);
-    private static final UserContext SUPERVISOR = new UserContext(7L, Role.OPERATOR, 1L, true);
+    private static final UserContext ADMIN = new UserContext(1L, Role.ADMIN, null);
+    private static final UserContext EQUIP = new UserContext(2L, Role.EQUIP_MANAGER, null);
+    private static final UserContext TECH = new UserContext(4L, Role.TECHNICIAN, 2L);
+    private static final UserContext OPERATOR = new UserContext(6L, Role.OPERATOR, 1L);
+    private static final UserContext SUPERVISOR = new UserContext(7L, Role.PRODUCTION_SUPERVISOR, 1L);
 
     @Test
     void adminAndEquipManager_haveAllScope() {
@@ -53,11 +53,11 @@ class DataScopeUtilTest {
     }
 
     @Test
-    void supervisorFlag_onlyEffectiveForOperatorRole() {
+    void productionSupervisor_isIndependentRole() {
         assertThat(SUPERVISOR.isProductionSupervisor()).isTrue();
         assertThat(OPERATOR.isProductionSupervisor()).isFalse();
-        assertThat(new UserContext(9L, Role.TECHNICIAN, 2L, true).isProductionSupervisor()).isFalse();
-        assertThat(new UserContext(10L, Role.EQUIP_MANAGER, null, true).isProductionSupervisor()).isFalse();
+        assertThat(new UserContext(9L, Role.TECHNICIAN, 2L).isProductionSupervisor()).isFalse();
+        assertThat(new UserContext(10L, Role.EQUIP_MANAGER, null).isProductionSupervisor()).isFalse();
     }
 
     @Test

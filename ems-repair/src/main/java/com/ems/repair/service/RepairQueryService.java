@@ -69,7 +69,7 @@ public class RepairQueryService {
         int pageNum = Math.max(query.pageNum(), 1);
         int pageSize = query.pageSize() <= 0 ? 10 : Math.min(query.pageSize(), 100);
         LambdaQueryWrapper<RpRequest> wrapper = new LambdaQueryWrapper<>();
-        if (user.getRole() == Role.OPERATOR) {
+        if (user.getRole() == Role.OPERATOR || user.getRole() == Role.PRODUCTION_SUPERVISOR) {
             wrapper.eq(RpRequest::getDeptId, user.getDeptId() == null ? -1L : user.getDeptId());
         } else if (query.deptId() != null) {
             wrapper.eq(RpRequest::getDeptId, query.deptId());
@@ -194,7 +194,7 @@ public class RepairQueryService {
         if (role == Role.ADMIN || role == Role.EQUIP_MANAGER) {
             return;
         }
-        if (role == Role.OPERATOR) {
+        if (role == Role.OPERATOR || role == Role.PRODUCTION_SUPERVISOR) {
             if (!Objects.equals(request.getDeptId(), user.getDeptId())) {
                 throw BizException.forbidden("无权访问其他车间的报修单");
             }
@@ -219,10 +219,11 @@ public class RepairQueryService {
         if (!cancellableState) {
             return false;
         }
-        if (user.getRole() == Role.EQUIP_MANAGER) {
+        if (user.getRole() == Role.EQUIP_MANAGER || user.getRole() == Role.ADMIN) {
             return true;
         }
-        return user.getRole() == Role.OPERATOR && Objects.equals(request.getReporterId(), user.getUserId());
+        return (user.getRole() == Role.OPERATOR || user.getRole() == Role.PRODUCTION_SUPERVISOR)
+                && Objects.equals(request.getReporterId(), user.getUserId());
     }
 
     private RpWorkOrder findOrderByRequest(Long requestId) {

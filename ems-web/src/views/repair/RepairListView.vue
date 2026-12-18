@@ -129,11 +129,11 @@
             <el-descriptions-item v-if="detail.photos.length" label="现场照片" :span="2">
               <div class="photo-list">
                 <el-image
-                  v-for="(photo, index) in detail.photos"
+                  v-for="photo in detail.photos"
                   :key="photo"
-                  :src="photo"
-                  :preview-src-list="detail.photos"
-                  :initial-index="index"
+                  :src="urlOf(photo)"
+                  :preview-src-list="previewList(detail.photos)"
+                  :initial-index="previewIndex(detail.photos, photo)"
                   fit="cover"
                   class="photo-thumb"
                   preview-teleported
@@ -193,6 +193,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import { listDepartments } from '@/api/system'
 import { cancelRepair, getRepair, pageRepairs } from '@/api/repair'
+import { usePhotoUrls } from '@/composables/usePhotoUrls'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
 import type {
@@ -290,6 +291,7 @@ function goWorkOrder(id?: number | null) {
 const detailVisible = ref(false)
 const detailLoading = ref(false)
 const detail = ref<RepairDetail | null>(null)
+const { urlOf, previewList, previewIndex } = usePhotoUrls()
 
 async function openDetail(row: RepairItem) {
   detailVisible.value = true

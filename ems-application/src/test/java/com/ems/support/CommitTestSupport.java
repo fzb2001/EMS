@@ -2,6 +2,7 @@ package com.ems.support;
 
 import com.ems.common.enums.Role;
 import com.ems.common.security.JwtUtils;
+import com.ems.common.security.SessionService;
 import com.ems.common.security.UserContext;
 import com.ems.equipment.entity.EqCategory;
 import com.ems.equipment.entity.EqEquipment;
@@ -49,6 +50,9 @@ public abstract class CommitTestSupport {
     protected JwtUtils jwtUtils;
 
     @Autowired
+    protected SessionService sessionService;
+
+    @Autowired
     protected SysUserMapper userMapper;
 
     @Autowired
@@ -93,13 +97,14 @@ public abstract class CommitTestSupport {
     }
 
     protected SysUser createUser(String username, Role role, Long deptId, boolean supervisor) {
+        // 兼容旧测试签名：OPERATOR + supervisor=true 映射为独立角色 PRODUCTION_SUPERVISOR
+        Role effectiveRole = (supervisor && role == Role.OPERATOR) ? Role.PRODUCTION_SUPERVISOR : role;
         SysUser user = new SysUser();
         user.setUsername(unique(username));
         user.setPasswordHash(passwordEncoder.encode("123456"));
         user.setRealName("提交测试" + username);
-        user.setRole(role.name());
+        user.setRole(effectiveRole.name());
         user.setDeptId(deptId);
-        user.setIsSupervisor(supervisor ? 1 : 0);
         user.setStatus(1);
         user.setDeleted(0);
         userMapper.insert(user);
@@ -205,8 +210,8 @@ public abstract class CommitTestSupport {
     }
 
     protected String tokenFor(SysUser user) {
-        return jwtUtils.createToken(new UserContext(user.getId(), Role.valueOf(user.getRole()),
-                user.getDeptId(), Integer.valueOf(1).equals(user.getIsSupervisor())));
+        String sessionId = sessionService.createSession(user.getId(), Role.valueOf(user.getRole()), user.getDeptId());
+        return jwtUtils.createToken(user.getId(), sessionId);
     }
 
     protected String bearer(SysUser user) {

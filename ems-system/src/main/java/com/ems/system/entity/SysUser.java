@@ -18,7 +18,6 @@ public class SysUser {
     private String phone;
     private String role;
     private Long deptId;
-    private Integer isSupervisor;
     private Integer status;
     @TableLogic
     private Integer deleted;
@@ -79,14 +78,6 @@ public class SysUser {
 
     public void setDeptId(Long deptId) {
         this.deptId = deptId;
-    }
-
-    public Integer getIsSupervisor() {
-        return isSupervisor;
-    }
-
-    public void setIsSupervisor(Integer isSupervisor) {
-        this.isSupervisor = isSupervisor;
     }
 
     public Integer getStatus() {

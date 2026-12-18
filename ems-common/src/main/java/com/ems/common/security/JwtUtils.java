@@ -1,6 +1,5 @@
 package com.ems.common.security;
 
-import com.ems.common.enums.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.JwtException;
@@ -17,13 +16,12 @@ import java.util.Date;
 
 /**
  * JWT 工具：HMAC-SHA256 签发与解析。
- * 载荷：sub(userId)、role、deptId、isSupervisor、iat、exp；有效期默认 12 小时。
+ * 载荷仅保留 sub(userId)、sid(sessionId)、iat、exp；角色/部门/主管身份等权限信息不再放入 JWT，
+ * 由鉴权拦截器从 Redis 会话获取，避免 JWT 中的权限快照过期或被当作可信依据。
  */
 public class JwtUtils {
 
-    public static final String CLAIM_ROLE = "role";
-    public static final String CLAIM_DEPT_ID = "deptId";
-    public static final String CLAIM_SUPERVISOR = "isSupervisor";
+    public static final String CLAIM_SESSION_ID = "sid";
 
     private static final int MIN_SECRET_BYTES = 32;
 
@@ -50,30 +48,27 @@ public class JwtUtils {
         this.clock = clock;
     }
 
-    public String createToken(UserContext user) {
-        if (user == null || user.getUserId() == null || user.getRole() == null) {
-            throw new IllegalArgumentException("签发 JWT 需要 userId 与 role");
+    /** 签发 JWT：sub=userId，sid=sessionId，iat/exp 由内部时钟生成。 */
+    public String createToken(Long userId, String sessionId) {
+        if (userId == null || sessionId == null || sessionId.isBlank()) {
+            throw new IllegalArgumentException("签发 JWT 需要 userId 与 sessionId");
         }
         Instant now = clock.instant();
         JwtBuilder builder = Jwts.builder()
-                .subject(String.valueOf(user.getUserId()))
-                .claim(CLAIM_ROLE, user.getRole().name())
-                .claim(CLAIM_SUPERVISOR, user.isSupervisor())
+                .subject(String.valueOf(userId))
+                .claim(CLAIM_SESSION_ID, sessionId)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expireHours, ChronoUnit.HOURS)))
                 .signWith(key);
-        if (user.getDeptId() != null) {
-            builder.claim(CLAIM_DEPT_ID, user.getDeptId());
-        }
         return builder.compact();
     }
 
     /**
-     * 解析并校验 token。
+     * 解析并校验 token 签名、过期时间与载荷结构。
      *
      * @throws JwtException token 非法、被篡改、已过期或载荷结构缺失
      */
-    public UserContext parse(String token) {
+    public TokenPayload parse(String token) {
         if (token == null || token.isBlank()) {
             throw new MalformedJwtException("token 为空");
         }
@@ -89,16 +84,11 @@ public class JwtUtils {
             if (sub == null || sub.isBlank()) {
                 throw new MalformedJwtException("缺少 subject");
             }
-            String roleCode = claims.get(CLAIM_ROLE, String.class);
-            if (roleCode == null || roleCode.isBlank()) {
-                throw new MalformedJwtException("缺少 role");
+            String sessionId = claims.get(CLAIM_SESSION_ID, String.class);
+            if (sessionId == null || sessionId.isBlank()) {
+                throw new MalformedJwtException("缺少会话 ID（sid）");
             }
-            long userId = Long.parseLong(sub);
-            Role role = Role.valueOf(roleCode);
-            Object deptRaw = claims.get(CLAIM_DEPT_ID);
-            Long deptId = deptRaw == null ? null : ((Number) deptRaw).longValue();
-            boolean supervisor = Boolean.TRUE.equals(claims.get(CLAIM_SUPERVISOR, Boolean.class));
-            return new UserContext(userId, role, deptId, supervisor);
+            return new TokenPayload(Long.parseLong(sub), sessionId);
         } catch (JwtException e) {
             throw e;
         } catch (RuntimeException e) {

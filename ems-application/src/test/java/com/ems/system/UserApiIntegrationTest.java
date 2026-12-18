@@ -69,14 +69,13 @@ class UserApiIntegrationTest extends IntegrationTestSupport {
                         .header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", "tech_new", "realName", "新维修", "phone", "13800000000",
-                                "role", "TECHNICIAN", "deptId", dept.getId(), "isSupervisor", false))))
+                                "role", "TECHNICIAN", "deptId", dept.getId()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.username").value("tech_new"))
                 .andExpect(jsonPath("$.data.role").value("TECHNICIAN"))
-                .andExpect(jsonPath("$.data.roleLabel").value("维修技术人员"))
+                .andExpect(jsonPath("$.data.roleLabel").value("维修人员"))
                 .andExpect(jsonPath("$.data.deptName").value("一车间"))
-                .andExpect(jsonPath("$.data.isSupervisor").value(false))
                 .andExpect(jsonPath("$.data.status").value(1))
                 .andReturn();
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -89,13 +88,13 @@ class UserApiIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void createUser_customPassword_isUsedForLogin() throws Exception {
-        createUser(Map.of("username", "op_new", "realName", "新生产", "role", "OPERATOR",
-                "deptId", dept.getId(), "isSupervisor", true, "password", "abc12345"));
+        createUser(Map.of("username", "op_new", "realName", "新生产", "role", "PRODUCTION_SUPERVISOR",
+                "deptId", dept.getId(), "password", "abc12345"));
 
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", "op_new", "password", "abc12345"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.user.isSupervisor").value(true));
+                .andExpect(jsonPath("$.data.user.role").value("PRODUCTION_SUPERVISOR"));
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", "op_new", "password", "123456"))))
                 .andExpect(status().isBadRequest());
@@ -108,7 +107,7 @@ class UserApiIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", "tech_nodept", "realName", "无车间", "role", "TECHNICIAN"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("生产人员与维修技术人员必须选择所属车间"));
+                .andExpect(jsonPath("$.message").value("生产人员、生产主管与维修技术人员必须选择所属车间"));
 
         mockMvc.perform(post("/api/system/users").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -121,16 +120,16 @@ class UserApiIntegrationTest extends IntegrationTestSupport {
         createUser(Map.of("username", "admin2", "realName", "管理员2", "role", "ADMIN"));
         createUser(Map.of("username", "equip2", "realName", "设备管理员2", "role", "EQUIP_MANAGER"));
 
-        // 仅 OPERATOR 可设置主管
+        // 生产主管为独立角色，必须有车间
         mockMvc.perform(post("/api/system/users").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("username", "tech_sup", "realName", "错主管", "role", "TECHNICIAN",
-                                "deptId", dept.getId(), "isSupervisor", true))))
+                        .content(json(Map.of("username", "sup_nodept", "realName", "无车间主管",
+                                "role", "PRODUCTION_SUPERVISOR"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("仅生产人员可设置为主管"));
+                .andExpect(jsonPath("$.message").value("生产人员、生产主管与维修技术人员必须选择所属车间"));
 
-        createUser(Map.of("username", "op_sup2", "realName", "主管2", "role", "OPERATOR",
-                "deptId", dept.getId(), "isSupervisor", true));
+        createUser(Map.of("username", "sup2", "realName", "主管2", "role", "PRODUCTION_SUPERVISOR",
+                "deptId", dept.getId()));
     }
 
     @Test
@@ -188,19 +187,18 @@ class UserApiIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(put("/api/system/users/" + op.getId()).header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("realName", "改后姓名", "phone", "13900000000",
-                                "role", "TECHNICIAN", "deptId", dept.getId(), "isSupervisor", true))))
+                                "role", "PRODUCTION_SUPERVISOR"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("仅生产人员可设置为主管"));
+                .andExpect(jsonPath("$.message").value("生产人员、生产主管与维修技术人员必须选择所属车间"));
 
         mockMvc.perform(put("/api/system/users/" + op.getId()).header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("realName", "改后姓名", "phone", "13900000000",
-                                "role", "TECHNICIAN", "deptId", dept.getId(), "isSupervisor", false))))
+                                "role", "TECHNICIAN", "deptId", dept.getId()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.realName").value("改后姓名"))
                 .andExpect(jsonPath("$.data.phone").value("13900000000"))
-                .andExpect(jsonPath("$.data.role").value("TECHNICIAN"))
-                .andExpect(jsonPath("$.data.isSupervisor").value(false));
+                .andExpect(jsonPath("$.data.role").value("TECHNICIAN"));
 
         mockMvc.perform(put("/api/system/users/999999").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)

@@ -14,7 +14,7 @@ public interface NtMessageMapper extends BaseMapper<NtMessage> {
     @Select("SELECT id FROM sys_user WHERE role = #{role} AND status = 1 AND deleted = 0 ORDER BY id ASC")
     List<Long> selectEnabledUserIdsByRole(@Param("role") String role);
 
-    @Select("SELECT id FROM sys_user WHERE role = 'OPERATOR' AND is_supervisor = 1 AND status = 1 AND deleted = 0 "
+    @Select("SELECT id FROM sys_user WHERE role = 'PRODUCTION_SUPERVISOR' AND status = 1 AND deleted = 0 "
             + "AND dept_id = #{deptId} ORDER BY id ASC")
     List<Long> selectEnabledSupervisorIdsByDept(@Param("deptId") Long deptId);
 }

@@ -202,10 +202,10 @@ class EquipmentStatusIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.data.manualMaintenance").value(false));
         assertThat(manualFlag(id)).isZero();
 
-        // 管理员无设备状态操作权限
+        // ADMIN 在统一校验层拥有全部业务权限，可操作设备状态
         mockMvc.perform(put("/api/equipments/" + id + "/status").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"targetStatus\":\"STOPPED\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @TestConfiguration

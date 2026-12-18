@@ -34,13 +34,13 @@ public class SupplementController {
     }
 
     @PostMapping
-    @RequireRole(Role.OPERATOR)
+    @RequireRole({Role.OPERATOR, Role.PRODUCTION_SUPERVISOR})
     public Result<SupplementVO> submit(@Valid @RequestBody SupplementCreateRequest request) {
         return Result.success(supplementService.submit(request, UserContext.get()));
     }
 
     @GetMapping
-    @RequireRole({Role.EQUIP_MANAGER, Role.ADMIN, Role.OPERATOR})
+    @RequireRole({Role.EQUIP_MANAGER, Role.ADMIN, Role.OPERATOR, Role.PRODUCTION_SUPERVISOR})
     public Result<PageResult<SupplementVO>> page(
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize,
@@ -63,13 +63,13 @@ public class SupplementController {
     }
 
     @PostMapping("/{id}/approve")
-    @RequireRole({Role.OPERATOR, Role.EQUIP_MANAGER})
+    @RequireRole({Role.OPERATOR, Role.EQUIP_MANAGER, Role.PRODUCTION_SUPERVISOR})
     public Result<SupplementActionVO> approve(@PathVariable Long id) {
         return Result.success(supplementService.approve(id, UserContext.get()));
     }
 
     @PostMapping("/{id}/reject")
-    @RequireRole({Role.OPERATOR, Role.EQUIP_MANAGER})
+    @RequireRole({Role.OPERATOR, Role.EQUIP_MANAGER, Role.PRODUCTION_SUPERVISOR})
     public Result<SupplementActionVO> reject(@PathVariable Long id,
                                              @RequestBody(required = false) SupplementRejectRequest request) {
         return Result.success(supplementService.reject(id, request == null ? null : request.reason(),
@@ -77,7 +77,7 @@ public class SupplementController {
     }
 
     @PostMapping("/{id}/withdraw")
-    @RequireRole(Role.OPERATOR)
+    @RequireRole({Role.OPERATOR, Role.PRODUCTION_SUPERVISOR})
     public Result<SupplementActionVO> withdraw(@PathVariable Long id) {
         return Result.success(supplementService.withdraw(id, UserContext.get()));
     }

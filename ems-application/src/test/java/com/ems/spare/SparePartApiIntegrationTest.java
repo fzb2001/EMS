@@ -304,13 +304,13 @@ class SparePartApiIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/api/parts/" + a + "/logs").header("Authorization", bearer(technician)))
                 .andExpect(status().isForbidden());
 
-        // 管理员只读台账与流水，不能维护备件
+        // ADMIN 拥有全部业务权限，可维护备件
         mockMvc.perform(get("/api/parts").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/parts").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(partBody("管理员建", "规格", "个", 1, 0, 0))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
         mockMvc.perform(get("/api/parts").param("pageNum", "1"))
                 .andExpect(status().isUnauthorized());
         assertThat(c).isPositive();

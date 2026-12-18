@@ -1,4 +1,12 @@
 spring:
+  data:
+    redis:
+      # 测试使用独立 DB 编号，避免与开发库会话互相污染
+      host: ${EMS_REDIS_HOST:127.0.0.1}
+      port: ${EMS_REDIS_PORT:6379}
+      password: ${EMS_REDIS_PASSWORD:}
+      database: ${EMS_REDIS_TEST_DB:15}
+      timeout: ${EMS_REDIS_TIMEOUT:3s}
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${EMS_DB_HOST:127.0.0.1}:${EMS_DB_PORT:3306}/${EMS_TEST_DB_NAME:ems_test}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true

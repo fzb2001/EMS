@@ -88,7 +88,6 @@
             <span class="demo-realname">{{ account.realName }}</span>
             <span class="demo-role">
               {{ account.roleLabel }}
-              <template v-if="account.isSupervisor">（主管）</template>
               <template v-if="account.deptName"> · {{ account.deptName }}</template>
             </span>
           </button>

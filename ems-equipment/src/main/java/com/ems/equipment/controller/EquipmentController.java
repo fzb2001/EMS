@@ -48,7 +48,7 @@ public class EquipmentController {
 
     @GetMapping("/scan")
     public Result<ScanVO> scan(@RequestParam String code) {
-        return Result.success(equipmentService.scan(code));
+        return Result.success(equipmentService.scan(code, UserContext.get()));
     }
 
     @GetMapping("/{id}")
@@ -86,6 +86,6 @@ public class EquipmentController {
     public ResponseEntity<byte[]> qrcode(@PathVariable Long id) {
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
-                .body(equipmentService.qrPng(id));
+                .body(equipmentService.qrPng(id, UserContext.get()));
     }
 }

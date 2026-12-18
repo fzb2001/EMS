@@ -105,7 +105,8 @@ public class SupplementService {
                 throw BizException.badRequest("该设备已停用/报废，无法补充报修");
             }
         }
-        if (user.getRole() == Role.OPERATOR && !Objects.equals(order.getDeptId(), user.getDeptId())) {
+        if ((user.getRole() == Role.OPERATOR || user.getRole() == Role.PRODUCTION_SUPERVISOR)
+                && !Objects.equals(order.getDeptId(), user.getDeptId())) {
             throw BizException.forbidden("无权为其他车间的设备补充报修");
         }
         RpRequest rpRequest = order.getRequestId() == null ? null : requestMapper.selectById(order.getRequestId());
@@ -152,7 +153,7 @@ public class SupplementService {
         int pageNum = Math.max(query.pageNum(), 1);
         int pageSize = query.pageSize() <= 0 ? 10 : Math.min(query.pageSize(), 100);
         LambdaQueryWrapper<RpSupplement> wrapper = new LambdaQueryWrapper<>();
-        if (user.getRole() == Role.OPERATOR) {
+        if (user.getRole() == Role.OPERATOR || user.getRole() == Role.PRODUCTION_SUPERVISOR) {
             wrapper.eq(RpSupplement::getDeptId, user.getDeptId() == null ? -1L : user.getDeptId());
         }
         if (query.status() != null) {
@@ -209,7 +210,7 @@ public class SupplementService {
                 : requestMapper.selectById(supplement.getRequestId());
         Role role = user.getRole();
         boolean allowed = role == Role.ADMIN || role == Role.EQUIP_MANAGER;
-        if (!allowed && role == Role.OPERATOR) {
+        if (!allowed && (role == Role.OPERATOR || role == Role.PRODUCTION_SUPERVISOR)) {
             allowed = Objects.equals(supplement.getDeptId(), user.getDeptId());
         }
         if (!allowed && role == Role.TECHNICIAN) {
@@ -269,7 +270,7 @@ public class SupplementService {
         boolean isOwner = Objects.equals(rpRequest.getReporterId(), user.getUserId());
         if (!isOwner) {
             boolean isEquipManager = user.getRole() == Role.EQUIP_MANAGER;
-            boolean isDeptSupervisor = user.getRole() == Role.OPERATOR && user.isSupervisor()
+            boolean isDeptSupervisor = user.getRole() == Role.PRODUCTION_SUPERVISOR
                     && Objects.equals(order.getDeptId(), user.getDeptId());
             if (!isEquipManager && !isDeptSupervisor) {
                 throw BizException.forbidden("无权处理该补充报修");
@@ -397,7 +398,7 @@ public class SupplementService {
             boolean isApplicant = Objects.equals(user.getUserId(), s.getApplicantId());
             boolean isOwner = Objects.equals(user.getUserId(), reporterId);
             boolean roleAllowed = user.getRole() == Role.EQUIP_MANAGER
-                    || (user.getRole() == Role.OPERATOR && user.isSupervisor()
+                    || (user.getRole() == Role.PRODUCTION_SUPERVISOR
                     && order != null && Objects.equals(order.getDeptId(), user.getDeptId()));
             boolean timeoutReached = s.getCreatedAt() != null
                     && !s.getCreatedAt().isAfter(now.minusHours(PROXY_TIMEOUT_HOURS));
